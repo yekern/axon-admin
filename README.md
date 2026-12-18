@@ -10,7 +10,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Go-1.27+-00ADD8?style=flat-square&logo=go&logoColor=white" alt="Go">
-  <img src="https://img.shields.io/badge/Axon-v0.2.10-4f46e5?style=flat-square" alt="Axon">
+  <img src="https://img.shields.io/badge/Axon-v0.2.11-4f46e5?style=flat-square" alt="Axon">
   <img src="https://img.shields.io/badge/Vue-3-42b883?style=flat-square&logo=vue.js&logoColor=white" alt="Vue 3">
   <img src="https://img.shields.io/badge/Vite-7-646cff?style=flat-square&logo=vite&logoColor=white" alt="Vite">
   <img src="https://img.shields.io/badge/TypeScript-5-3178c6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript">
@@ -135,7 +135,7 @@ flowchart LR
 
 | 图层 | 技术 |
 |---|---|
-| 后端框架 | Go 1.27 · [Axon v0.2.10](https://github.com/yekern/axon) · Gin |
+| 后端框架 | Go 1.27 · [Axon v0.2.11](https://github.com/yekern/axon) · Gin |
 | 数据访问 | GORM · MySQL 8 / PostgreSQL / SQLite(CGO) |
 | 缓存/队列 | Redis 7 · Axon Cache/Queue/Lock |
 | 认证安全 | JWT · RBAC · TOTP · Captcha · CSRF 防护 |
@@ -165,7 +165,7 @@ flowchart LR
 ├── public/                 # 静态资源（public/manager 为构建产物）
 ├── deploy/                 # 容器配置与 entrypoint
 ├── docs/                   # 架构、功能设计、验收文档
-├── config.toml             # 本地配置参考
+├── config.toml             # 配置键与默认值（支持 ${VAR:-default} 环境占位符）
 ├── Makefile                # 开发/测试/构建/部署命令
 ├── Dockerfile
 ├── docker-compose.yml
@@ -187,10 +187,10 @@ flowchart LR
 # 1. 配置环境变量（.env 已在 .gitignore 中）
 cp .env.example .env
 go run . key:generate
-# 确保 .env 中配置：
-# AXON_APP_KEY / AXON_JWT_GUARDS_DEFAULT_SECRET / AXON_JWT_GUARDS_ADMIN_SECRET
+# key:generate 输出 APP_KEY 与 JWT_SECRET；再为后台 guard 设置 ADMIN_JWT_SECRET（>= 32 字节）
+# config.toml 内置本地开发默认值（MySQL/Redis/端口等），日常开发只需按需在 .env 覆盖
 
-# 2. 准备数据库连接（config.toml），执行迁移与种子
+# 2. 执行迁移与种子
 go run . migrate
 go run . seed
 
@@ -216,6 +216,16 @@ go run . serve
 pnpm -F manager dev     # Vite 开发服务，/admin 代理到 http://localhost:28080
 ```
 
+### 配置方式
+
+Axon v0.2.11 采用 **TOML 定义键与默认值 + 环境变量提供环境相关值** 的统一配置模型：
+
+- `config.toml` 字符串值支持 `${VAR:-default}`（未设置或为空时使用默认值）与 `${VAR}`（无默认值必填占位符），如 `host = "${DB_HOST:-127.0.0.1}"`、`key = "${APP_KEY}"`。
+- `.env.example` 列出推荐短名（`APP_KEY`、`JWT_SECRET`、`ADMIN_JWT_SECRET`、`DB_HOST`、`DB_PASSWORD`、`REDIS_ADDR`、`LOG_LEVEL` 等）；`.env` 自动加载且不入库，**进程环境变量优先于 `.env`，`.env` 优先于 `config.toml`**。
+- 未写占位符的键仍可用 `AXON_<PATH>` 覆盖（如 `AXON_SERVER_READ_TIMEOUT=10`）；额外数据库连接、存储盘、JWT guard 等动态项需先在 `config.toml` 声明表和目标字段。
+- 业务类型化配置段（`config/*.go`）优先级：代码默认 < `config.toml [section]` < 同目录 `<section>.toml` / `config/<section>.toml` < 环境变量（占位符或 `AXON_<SECTION>_<FIELD>`，字面值） < 运行时 `Section.SetTemp` > `Section.Set`。Section 的 map 字段不能通过 `AXON_*` 覆盖，需使用 TOML 或运行时设置。
+- 修改 `.env`/`config.toml` 后需重启服务；`config.toml` 变更或 `app.env=production` 请使用 `--config` 指定部署配置。
+
 ## 🧪 测试与检查
 
 ```bash
@@ -234,7 +244,7 @@ make test-e2e           # Playwright E2E（需服务已启动并托管最新 pub
 ## 🐳 Docker 部署
 
 ```bash
-# 确保 .env 已配置 AXON_APP_KEY 与 JWT 密钥
+# 确保 .env 已配置 APP_KEY / JWT_SECRET / ADMIN_JWT_SECRET
 make docker-config      # 校验 compose 配置
 make docker-up          # 构建并启动 app + mysql + redis（启动时自动 migrate）
 make docker-seed        # 首次初始化管理员/菜单数据
@@ -245,7 +255,7 @@ make docker-down        # 停止容器（保留数据卷）
 - 多阶段构建：Node 构建管理后台 → Go 静态二进制（`CGO_ENABLED=0`）→ Alpine 非 root 运行；`/app/storage` 持久化数据卷。
 - 容器配置 `deploy/config.docker.toml`，MySQL/Redis 指向 compose 内部服务，密钥由环境变量注入；默认不向宿主机暴露数据库/Redis 端口。
 - Compose 默认 `DOCKER_APP_ENV=local` 便于本地冒烟，端口 `28080:28080`（可用 `APP_PORT=28081 make docker-up`）。
-- 生产部署：设置 `DOCKER_APP_ENV=production`，配置真实 SMS/SMTP 驱动（`AXON_SMS_DRIVER`、`AXON_MAIL_DRIVER` 等）、强数据库密码、HTTPS 与 secure cookie。
+- 生产部署：设置 `DOCKER_APP_ENV=production`，配置真实 SMS/SMTP 驱动（`SMS_DRIVER`、`MAIL_DRIVER` 或 `AXON_SMS_DRIVER`、`AXON_MAIL_DRIVER`）、强数据库密码（`DB_PASSWORD`、`MYSQL_ROOT_PASSWORD`）、HTTPS 与 `COOKIE_SECURE=true` / `SESSION_SECURE=true`。
 - 镜像默认不包含 SQLite/CGO（适合 MySQL/PostgreSQL）；SQLite 本地可使用 `axon build --cgo`。
 
 ### 构建命令
@@ -264,7 +274,7 @@ axon build --cgo                 # 启用 CGO（SQLite）
 - 业务逻辑放 `internal/services/<domain>/`：参数/返回/查询结构体放同包 `types.go`，不跨包搬移；新增复杂域按子职责拆文件。
 - 分页统一使用 `database.Query` / `*database.ListResult[T]`，handler 使用 `c.Success(res.Items, c.Paginate(...))`。
 - 响应 `data` 使用类型化结构（公共 `response.IDResult`），禁止 `map[string]any` 作为响应数据。
-- 配置优先级：代码默认 < `config.toml [section]` < `<section>.toml` < `AXON_<SECTION>_<FIELD>` < 运行时覆盖；密钥只放 `.env`。
+- 配置优先级：代码默认 < `config.toml`/`[section]` < `<section>.toml` < 环境变量（`${VAR}` 占位符 / `AXON_*` 覆盖） < 运行时 Section 覆盖；密钥只放 `.env`/环境变量。
 - 生产环境禁止 `AutoMigrate`：模型变更必须写 `database/migrations/*.sql`。
 
 框架 CLI 代码生成：

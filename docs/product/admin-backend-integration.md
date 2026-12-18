@@ -103,7 +103,7 @@
 | 编号 | 问题 | 确认结果（2026-12-18） |
 |---|---|---|
 | Q-01 | 响应契约方向 | **用户决策：重写接入，功能不变；后端写新接口（Axon 标准契约），前端重新接入。** 即后端保持 `{code,message,data,request_id}` + HTTP 状态码语义；前端改 `src/utils/http/index.ts` 拦截器：把成功信封归一化 `success = (code === 0)`，把带信封的 HTTP 4xx/5xx 转成业务响应（统一走 `isOk/errText` 与 10002 登出逻辑）；页面功能/交互不变 |
-| Q-02 | JWT guard | **独立 `admin` guard**：`[jwt.guards.admin]` + `AXON_JWT_GUARDS_ADMIN_SECRET`，后台接口统一 `.Guard("admin").Auth()` |
+| Q-02 | JWT guard | **独立 `admin` guard**：`[jwt.guards.admin]` + `ADMIN_JWT_SECRET`（旧 `AXON_JWT_GUARDS_ADMIN_SECRET` 自动映射仍兼容），后台接口统一 `.Guard("admin").Auth()` |
 | Q-03 | 第一个切片 | **S1 登录闭环**：静态托管 + 契约适配 + 登录/刷新/登出/用户信息/资料/改密 + 图形验证码 + 动态菜单与 seed（含只读 `menu/list` 以支撑种子菜单页）+ `brand`/`dashboard/overview`/`notify` 空态；菜单 CRUD 留 S2 |
 | Q-04 | 首期安全范围 | **图形验证码随登录切片**（3 次失败要求、5 次锁定 15 分钟，Axon captcha + 缓存计数）；2FA/受信设备/风控后续切片（当期 `2fa/status` 返回未启用、`trusted-devices` 返回空列表，避免个人中心首屏报错） |
 | Q-05 | 数据模型 | **新建 `admin_*` 表**（`admin_user/admin_role/admin_menu/admin_user_role/admin_role_menu`），Axon `database.Model` 雪花 ID，API 输出字符串 ID；新库迁移 + seed 初始超管（`admin`，初始密码默认 `admin123456`，可用 `AXON_ADMIN_INITIAL_PASSWORD` 覆盖） |
@@ -155,7 +155,7 @@
 
 ### 9.3 鉴权与权限
 
-- `[jwt]` 保持默认 guard；新增 `[jwt.guards.admin]`（`secret="${AXON_JWT_GUARDS_ADMIN_SECRET}"`，`issuer="axon-admin"`，默认 `ttl=2h`/`refresh_ttl=720h`）；`.env` 与 `.env.example` 补该键。
+- `[jwt]` 保持默认 guard；新增 `[jwt.guards.admin]`（`secret="${ADMIN_JWT_SECRET}"`，`issuer="axon-admin"`，默认 `ttl=2h`/`refresh_ttl=720h`）；`.env` 与 `.env.example` 补该键。
 - 后台路由：`group := r.Group("/admin/api")`；受保护路由 `.Auth().Guard("admin")`（Axon 原生返回 HTTP 401/`10002`），权限路由追加 `.Perm("permission:menu:list")` 等；公开 unsafe 路由（`POST auth/login`、`POST auth/refresh`）显式 `.NoCSRF()`。
 - 目录隔离见 [`docs/architecture/project-structure.md`](../architecture/project-structure.md)：`internal/models`、`internal/repositories` 跨端共享；业务逻辑放 `internal/services/<domain>/`；管理后台 HTTP 入口与 DTO 放 `internal/handlers/admin/`（`auth_handler.go`/`menu_handler.go`/`shell_handler.go`）、`internal/requests/admin/`（`auth_request.go`/`menu_request.go`）；共享错误在 `internal/shared/`。
 - `internal/services/rbac.PermissionService`（`internal/services/rbac/permission.go`，包装 `auth.RBACAuthorizer`，实现 `auth.ContextAuthorizer`）：在 `main.go` 通过 `bootstrap.Options.Authorizer` 注入（避免 Provider 期 `SetAuthorizer` 迁移限制），其 `Bind` 作为 Provider 绑定 `app.DB()/app.Cache()`；权限 provider：解析 `UserID` → `rbac.LoadAccess`（用户启用、角色 code、角色菜单权限）→ 超管返回 `["*"]`，否则返回权限码（含 `profile:update`/`profile:password`）。

@@ -13,13 +13,20 @@ services:
       - "${APP_PORT:-28080}:28080"
     environment:
       # 本地冒烟默认 local; 生产部署请设 DOCKER_APP_ENV=production 并配置 SMS/SMTP
-      AXON_APP_ENV: ${DOCKER_APP_ENV:-local}
-      AXON_APP_KEY: "${AXON_APP_KEY:?set AXON_APP_KEY in .env or environment}"
-      AXON_JWT_GUARDS_DEFAULT_SECRET: "${AXON_JWT_GUARDS_DEFAULT_SECRET:?set AXON_JWT_GUARDS_DEFAULT_SECRET}"
-      AXON_JWT_GUARDS_ADMIN_SECRET: "${AXON_JWT_GUARDS_ADMIN_SECRET:?set AXON_JWT_GUARDS_ADMIN_SECRET}"
-      MYSQL_DATABASE: ${MYSQL_DATABASE:-axon_admin}
-      MYSQL_USER: ${MYSQL_USER:-axon}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-axon_local_change_me}
+      APP_ENV: ${DOCKER_APP_ENV:-local}
+      APP_KEY: "${APP_KEY:?set APP_KEY in .env or environment}"
+      JWT_SECRET: "${JWT_SECRET:?set JWT_SECRET}"
+      ADMIN_JWT_SECRET: "${ADMIN_JWT_SECRET:?set ADMIN_JWT_SECRET}"
+      DB_DRIVER: mysql
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      DB_DATABASE: ${DB_DATABASE:-axon_admin}
+      DB_USERNAME: ${DB_USERNAME:-axon}
+      DB_PASSWORD: ${DB_PASSWORD:-axon_local_change_me}
+      REDIS_ADDR: redis:6379
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      SESSION_SECURE: ${SESSION_SECURE:-false}
+      API_DOCS_ENABLED: ${API_DOCS_ENABLED:-false}
     volumes:
       - app_storage:/app/storage
     depends_on:
@@ -43,9 +50,9 @@ services:
       - --collation-server=utf8mb4_0900_ai_ci
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-axon_root_change_me}
-      MYSQL_DATABASE: ${MYSQL_DATABASE:-axon_admin}
-      MYSQL_USER: ${MYSQL_USER:-axon}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-axon_local_change_me}
+      MYSQL_DATABASE: ${DB_DATABASE:-axon_admin}
+      MYSQL_USER: ${DB_USERNAME:-axon}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-axon_local_change_me}
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:
