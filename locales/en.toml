@@ -1,0 +1,5 @@
+# English locale (i18n)
+validation.required = "this field is required"
+validation.min = "this field is too short"
+validation.max = "this field is too long"
+validation.email = "this field must be a valid email address"

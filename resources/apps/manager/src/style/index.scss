@@ -1,0 +1,219 @@
+@use "theme";
+@use "transition";
+@use "element-plus";
+@use "sidebar";
+@use "dark";
+@use "beautify";
+@use "theme-packs";
+
+/* 自定义全局 CssVar */
+:root {
+  /* 左侧菜单展开、收起动画时长 */
+  --pure-transition-duration: 0.3s;
+
+  /* 统一的动效节奏：反馈快、浮层稍慢，避免每个组件各自为政 */
+  --axon-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --axon-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --axon-duration-fast: 120ms;
+  --axon-duration: 180ms;
+  --axon-duration-slow: 240ms;
+
+  /* 8px 网格：页面/卡片/表单共用，不各自写 13/18/22 这类孤立值 */
+  --axon-space-1: 4px;
+  --axon-space-2: 8px;
+  --axon-space-3: 12px;
+  --axon-space-4: 16px;
+  --axon-space-5: 20px;
+  --axon-space-6: 24px;
+  --axon-space-8: 32px;
+
+  /* 圆角按元素尺寸分级：小控件 / 控件 / 卡片 / 浮层 */
+  --axon-radius-xs: 6px;
+  --axon-radius-sm: 8px;
+  --axon-radius-md: 12px;
+  --axon-radius-lg: 16px;
+  --axon-radius-full: 999px;
+
+  /* 兼容旧变量：新代码用 xs/sm/md/lg，不再新增 base 引用 */
+  --axon-radius-base: var(--axon-radius-sm);
+
+  /* 基准字号：偏好设置只改这两个，字阶与 Element Plus 字号随之派生 */
+  --axon-font-size: 14px;
+  --menu-font-size: 15px;
+
+  /* 字阶跟随字号偏好；组件只引用角色，不写死 px */
+  --axon-text-caption: calc(var(--axon-font-size) - 2px);
+  --axon-text-body: var(--axon-font-size);
+  --axon-text-section: calc(var(--axon-font-size) + 2px);
+  --axon-text-page: calc(var(--axon-font-size) + 6px);
+  --axon-text-display: calc(var(--axon-font-size) + 14px);
+
+  /* 颜色 token：品牌/语义色跟随 Element Plus，中性色为后台自有灰阶 */
+  --axon-canvas: #f6f7f9;
+  --axon-surface: #fff;
+  --axon-surface-raised: #fff;
+  --axon-surface-muted: #f2f4f7;
+  --axon-border: #e4e8ee;
+  --axon-border-strong: #d0d7e2;
+  --axon-nav-border: var(--axon-border);
+  --axon-text: #101828;
+  --axon-text-secondary: #475467;
+  --axon-text-tertiary: #98a2b3;
+  --axon-primary: var(--el-color-primary);
+  --axon-on-primary: #fff;
+  --axon-success: var(--el-color-success);
+  --axon-warning: var(--el-color-warning);
+  --axon-danger: var(--el-color-danger);
+  --axon-info: var(--el-color-info);
+
+  /* 图表色板：c1 跟随主题色，其余为固定辅助色 */
+  --c1: var(--el-color-primary);
+  --c2: #06b6d4;
+  --c3: #8b5cf6;
+  --c4: #f59e0b;
+  --c5: #12b76a;
+  --c6: #ec4899;
+
+  /* 层级：卡片/浮层/弹窗三档；不再给每个组件发明阴影 */
+  --axon-elevation-1:
+    0 1px 2px rgb(16 24 40 / 4%), 0 1px 3px rgb(16 24 40 / 6%);
+  --axon-elevation-2: 0 4px 12px -2px rgb(16 24 40 / 8%);
+  --axon-elevation-3: 0 12px 32px -8px rgb(16 24 40 / 18%);
+  --axon-shadow-sm: var(--axon-elevation-1);
+  --axon-shadow-md: var(--axon-elevation-3);
+  --axon-focus-ring: 0 0 0 3px
+    color-mix(in srgb, var(--el-color-primary) 24%, transparent);
+
+  /* 侧栏激活态：亮色主题用淡色底 + 主题色文字，暗色主题用 20% 主题色底 + 白字 */
+  --axon-menu-active-bg: color-mix(
+    in srgb,
+    var(--el-color-primary) 20%,
+    transparent
+  );
+  --axon-menu-active-text: #fff;
+
+  /* Element Plus 默认 0.3s，后台操作不需要等这么久 */
+  --el-transition-duration: 0.18s;
+  --el-transition-duration-fast: 0.12s;
+  --el-dialog-margin-top: 8vh;
+
+  /* 常用border-color 需要时可取用 */
+  --pure-border-color: rgb(5 5 5 / 6%);
+
+  /* switch关闭状态下的color 需要时可取用 */
+  --pure-switch-off-color: #a6a6a6;
+
+  /** 主题色 */
+  --pure-theme-sub-menu-active-text: initial;
+  --pure-theme-menu-bg: none;
+  --pure-theme-menu-hover: none;
+  --pure-theme-sub-menu-bg: transparent;
+  --pure-theme-menu-text: initial;
+  --pure-theme-sidebar-logo: none;
+  --pure-theme-menu-title-hover: initial;
+  --pure-theme-menu-active-before: transparent;
+}
+
+/* 正文继承可调字号；Element Plus 组件由 --el-font-size-* 驱动。 */
+body {
+  font-size: var(--axon-font-size);
+}
+
+/* 键盘焦点统一用品牌色环；鼠标点击不显示，避免全站描边 */
+:where(a, button, [role="button"], .el-link, .el-button):focus-visible {
+  outline: 2px solid
+    color-mix(in srgb, var(--el-color-primary) 70%, transparent);
+  outline-offset: 2px;
+}
+
+/* 灰色模式 */
+.html-grey {
+  filter: grayscale(100%);
+}
+
+/* 色弱模式 */
+.html-weakness {
+  filter: invert(80%);
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.card-header-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+/* 亮色主题：侧栏菜单背景为白色，激活项用主题色淡底 + 主题色文字 */
+html[data-theme="light"]:not(.dark) {
+  --axon-menu-active-bg: color-mix(
+    in srgb,
+    var(--el-color-primary) 10%,
+    transparent
+  );
+  --axon-menu-active-text: var(--el-color-primary);
+}
+
+/* 暗色主题：阴影更深，避免浮层在深色底上“消失” */
+html.dark {
+  /* 暗色不是反色：表面提亮、边框降对比、主色由 Element Plus 提供 */
+  --axon-canvas: #0b0f16;
+  --axon-surface: #121826;
+  --axon-surface-raised: #1a2231;
+  --axon-surface-muted: #1a2231;
+  --axon-border: #263244;
+  --axon-border-strong: #334155;
+  --axon-nav-border: rgb(255 255 255 / 8%);
+  --axon-text: #e6eaf2;
+  --axon-text-secondary: #98a2b3;
+  --axon-text-tertiary: #667085;
+  --axon-primary: var(--el-color-primary);
+  --axon-on-primary: var(--axon-canvas);
+  --axon-success: var(--el-color-success);
+  --axon-warning: var(--el-color-warning);
+  --axon-danger: var(--el-color-danger);
+  --axon-info: var(--el-color-info);
+  --c1: var(--el-color-primary);
+  --c2: #22d3ee;
+  --c3: #a78bfa;
+  --c4: #fbbf24;
+  --c5: #32d583;
+  --c6: #f472b6;
+  --axon-elevation-1: 0 1px 2px rgb(0 0 0 / 40%), 0 1px 3px rgb(0 0 0 / 30%);
+  --axon-elevation-2: 0 8px 24px -8px rgb(0 0 0 / 55%);
+  --axon-elevation-3: 0 16px 44px -12px rgb(0 0 0 / 65%);
+  --axon-shadow-sm: var(--axon-elevation-1);
+  --axon-shadow-md: var(--axon-elevation-3);
+  --axon-focus-ring: 0 0 0 3px
+    color-mix(in srgb, var(--el-color-primary) 32%, transparent);
+  --axon-menu-active-bg: color-mix(
+    in srgb,
+    var(--el-color-primary) 22%,
+    #141414
+  );
+  --axon-menu-active-text: #fff;
+}
+
+/* 尊重系统「减少动态效果」：保留状态反馈，去掉空间位移和长动画 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+/* 主内容滚动由 .el-scrollbar__wrap 负责；只有含 sticky 操作栏的页面
+   才把 view 层放开（2026-12-11 P2/P4）。全局放开会让宽表格把 page-surface
+   撑出视口，形成横向裁切。 */
+.app-main .el-scrollbar__view:has(.axon-sticky-actions),
+.app-main-nofixed-header .el-scrollbar__view:has(.axon-sticky-actions) {
+  overflow: visible !important;
+}

@@ -1,0 +1,24 @@
+diff --git a/es/components/form/src/utils.mjs b/es/components/form/src/utils.mjs
+index b783b5a746644a3f01c106f25d3e82aac51a9940..21a7c1f5fa11e892f452cf6a0f5fd6ec1b2555df 100644
+--- a/es/components/form/src/utils.mjs
++++ b/es/components/form/src/utils.mjs
+@@ -23,6 +23,7 @@ function useFormLabelWidth() {
+ 		} else if (val) potentialLabelWidthArr.value.push(val);
+ 	}
+ 	function deregisterLabelWidth(val) {
++	if (!val || !Number.isFinite(val)) return;
+ 		const index = getLabelWidthIndex(val);
+ 		if (index > -1) potentialLabelWidthArr.value.splice(index, 1);
+ 	}
+diff --git a/lib/components/form/src/utils.js b/lib/components/form/src/utils.js
+index 74d27a5f70b8cd176a99bba18cdef3923a549778..1a3001aacc3608d072337348497857f98c208053 100644
+--- a/lib/components/form/src/utils.js
++++ b/lib/components/form/src/utils.js
+@@ -24,6 +24,7 @@ function useFormLabelWidth() {
+ 		} else if (val) potentialLabelWidthArr.value.push(val);
+ 	}
+ 	function deregisterLabelWidth(val) {
++	if (!val || !Number.isFinite(val)) return;
+ 		const index = getLabelWidthIndex(val);
+ 		if (index > -1) potentialLabelWidthArr.value.splice(index, 1);
+ 	}

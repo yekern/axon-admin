@@ -1,0 +1,471 @@
+/* ===== 全局 UI 美化：圆角 / 阴影 / 发光 ===== */
+
+/* --- 卡片 ---
+   后台卡片默认是静态表面：不做全站 hover 浮起/加阴影（鼠标扫过就动会显得浮躁）。
+   只有显式加了 .is-hoverable 的可点击卡片才反馈浮起。 */
+.el-card {
+  border: 1px solid var(--axon-border) !important;
+  border-radius: var(--axon-radius-md, 12px) !important;
+  box-shadow: var(--axon-elevation-1) !important;
+  transition:
+    border-color var(--axon-duration) var(--axon-ease-out),
+    box-shadow var(--axon-duration) var(--axon-ease-out),
+    transform var(--axon-duration) var(--axon-ease-out);
+}
+
+.el-card.is-hoverable:hover {
+  border-color: var(--axon-border-strong) !important;
+  box-shadow: var(--axon-elevation-2) !important;
+  transform: translateY(-1px);
+}
+
+/* --- 按钮 --- */
+
+/* 设计规则(2026-12-11 视觉刷新 P0;变体清单见 views/lab/index.vue「按钮样式核对」页):
+   ① 所有按钮只做颜色/边框/阴影过渡,不做 hover 位移;
+   ② 只有 primary 实心按钮保留极轻的品牌色投影(常态 1px、悬停 2px),
+      其余类型不设常态/悬停投影,避免全站「发光」;
+   ③ 扁平语义变体(plain/dashed/link/text)不参与投影;
+   ④ 组内按钮不单独发光(保持连体形状,见下方按钮组段);
+   ⑤ 禁用/加载态不响应 hover。 */
+.el-button {
+  border-radius: var(--axon-radius-sm, 8px) !important;
+  transition:
+    color var(--axon-duration-fast) var(--axon-ease-out),
+    background-color var(--axon-duration-fast) var(--axon-ease-out),
+    border-color var(--axon-duration-fast) var(--axon-ease-out),
+    box-shadow var(--axon-duration-fast) var(--axon-ease-out);
+}
+
+/* primary 实心按钮:品牌主按钮的轻投影;loading 保留(仍是主按钮形态),禁用态扁平 */
+.el-button--primary:not(
+  .is-link,
+  .is-text,
+  .is-plain,
+  .is-dashed,
+  .is-disabled,
+  .is-loading
+) {
+  box-shadow: 0 1px 2px
+    color-mix(in srgb, var(--el-color-primary) 24%, transparent);
+}
+
+.el-button--primary:not(
+    .is-link,
+    .is-text,
+    .is-plain,
+    .is-dashed,
+    .is-disabled,
+    .is-loading
+  ):hover {
+  box-shadow: 0 2px 6px
+    color-mix(in srgb, var(--el-color-primary) 32%, transparent);
+}
+
+/* link 变体悬停:EP 默认取 light-5(比常态更浅,浅底上对比度反而下降),
+   统一提为 light-3(与实体按钮 hover 同深度)。 */
+@each $type in primary, success, warning, danger, info {
+  .el-button.el-button--#{$type}.is-link {
+    --el-button-hover-link-text-color: var(--el-color-#{$type}-light-3);
+  }
+}
+
+/* 禁用态统一为中性灰:EP 的 typed 禁用色是「同色浅调 + 白字/浅字」
+   (实心按钮白字压 light-5 底几乎不可读;幽灵按钮浅字压浅底同样糊),
+   观感也更像「更浅的可用按钮」而非不可用 —— 统一中性灰一眼可辨。
+   注意 EP 对 plain/link/text 的禁用色是硬编码规则(不读 --el-button-disabled-* 变量),
+   变量覆盖压不住,必须属性级 !important;loading 按钮无 .is-disabled 类,不受影响。 */
+.el-button.is-disabled[disabled],
+.el-button.is-disabled[disabled]:hover,
+.el-button.is-disabled[disabled]:focus,
+.el-button.is-disabled[disabled]:active {
+  color: var(--el-text-color-placeholder) !important;
+}
+
+/* 实心/幽灵(plain/dashed)禁用:中性灰填充与描边;text/link 保持透明底,只统一文字色 */
+.el-button.is-disabled[disabled]:not(.is-text, .is-link),
+.el-button.is-disabled[disabled]:not(.is-text, .is-link):hover,
+.el-button.is-disabled[disabled]:not(.is-text, .is-link):focus,
+.el-button.is-disabled[disabled]:not(.is-text, .is-link):active {
+  background-color: var(--el-fill-color-light) !important;
+  border-color: var(--el-border-color-light) !important;
+}
+
+/* 按钮组:恢复连体分组观感(全局按钮美化会让组内每个按钮独立圆角,
+   看不出是一个分组;这里只把圆角让给组首尾,中间按钮直角共享边框) */
+.el-button-group {
+  .el-button {
+    border-radius: 0 !important;
+
+    &:first-child {
+      border-top-left-radius: var(--axon-radius-sm, 8px) !important;
+      border-bottom-left-radius: var(--axon-radius-sm, 8px) !important;
+    }
+
+    &:last-child {
+      border-top-right-radius: var(--axon-radius-sm, 8px) !important;
+      border-bottom-right-radius: var(--axon-radius-sm, 8px) !important;
+    }
+  }
+
+  /* 组内按钮不单独发光/浮动/投影:上面的按类型规则特异性很高,必须 !important 才压得住 */
+  .el-button,
+  .el-button:hover {
+    box-shadow: none !important;
+    transform: none !important;
+  }
+
+  /* plain/dashed 幽灵按钮的连体缝:EP 用 --el-button-divide-border-color(默认白色 50%,
+     为同色实心按钮设计),浅底细边按钮之间会露出一道白缝 —— 改深一档的中性分隔色,
+     并让后一个按钮左移 1px 与前者边框重叠,缝宽保持 1px(EP 2.11 起 margin-left 为 0,
+     两条边框并排会变成 2px)。 */
+  .el-button.is-plain,
+  .el-button.is-dashed {
+    --el-button-divide-border-color: var(--el-border-color-darker);
+  }
+
+  .el-button.is-plain + .el-button,
+  .el-button.is-dashed + .el-button {
+    margin-left: -1px;
+  }
+}
+
+/* --- 输入框 / 选择器 --- */
+.el-input__wrapper,
+.el-textarea__inner,
+.el-select .el-input__wrapper {
+  border-radius: var(--axon-radius-sm, 8px) !important;
+  transition:
+    box-shadow var(--axon-duration-fast) var(--axon-ease-out),
+    border-color var(--axon-duration-fast) var(--axon-ease-out),
+    background-color var(--axon-duration-fast) var(--axon-ease-out);
+}
+
+.el-input__wrapper:hover,
+.el-select:hover .el-input__wrapper {
+  box-shadow: 0 0 0 1px var(--el-border-color) inset !important;
+}
+
+/* --- 表格 --- */
+.el-table {
+  --el-table-border-color: var(--axon-border);
+  --el-table-header-bg-color: var(--axon-surface-muted);
+  --el-table-row-hover-bg-color: var(--axon-surface-muted);
+  --el-table-fixed-right-column: 8px 0 10px -8px rgb(0 0 0 / 12%);
+
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+  border-radius: 0;
+
+  th.el-table__cell {
+    height: 44px;
+    padding: 0;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--axon-text-secondary);
+    letter-spacing: 0.01em;
+    background-color: var(--axon-surface-muted) !important;
+    border-bottom: 1px solid var(--axon-border) !important;
+  }
+
+  th.el-table__cell .cell {
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  /* 固定列的透明表头会透出下方表头文字，必须盖回表面色 */
+  &.axon-data-table th.el-table__cell.el-table-fixed-column--left,
+  &.axon-data-table th.el-table__cell.el-table-fixed-column--right {
+    background-color: var(--axon-surface-muted) !important;
+  }
+
+  td.el-table__cell {
+    padding: 12px 0;
+    font-size: 13px;
+    border-bottom: 1px solid var(--axon-border);
+  }
+
+  .cell {
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  &.axon-data-table .el-table__body tr:last-child > td.el-table__cell {
+    border-bottom: 0;
+  }
+
+  .el-table__inner-wrapper::before {
+    background-color: transparent;
+  }
+
+  tbody tr {
+    transition: background-color var(--axon-duration-fast) var(--axon-ease-out);
+  }
+
+  tbody tr:hover > td.el-table__cell {
+    background-color: var(--axon-surface-muted) !important;
+  }
+
+  .el-table__empty-block {
+    min-height: 200px;
+  }
+
+  .el-table__empty-text {
+    width: 100%;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--el-text-color-secondary);
+  }
+
+  /* 行内操作：默认保持低对比，悬停才出现浅底色 */
+  .el-link {
+    padding: 2px 4px;
+    margin: -2px -4px;
+    font-size: 12.5px;
+    font-weight: 500;
+    border-radius: 5px;
+    transition:
+      color var(--axon-duration-fast) var(--axon-ease-out),
+      background-color var(--axon-duration-fast) var(--axon-ease-out);
+  }
+
+  .el-link:hover {
+    text-decoration: none;
+    background-color: var(--el-fill-color-light);
+  }
+
+  .el-link.el-link--primary:hover {
+    background-color: color-mix(
+      in srgb,
+      var(--el-color-primary) 8%,
+      transparent
+    );
+  }
+
+  .el-link.el-link--danger:hover {
+    background-color: color-mix(
+      in srgb,
+      var(--el-color-danger) 8%,
+      transparent
+    );
+  }
+
+  .el-divider--vertical {
+    height: 12px;
+    margin: 0 6px;
+  }
+}
+
+/* --- 标签 --- */
+.el-tag {
+  border-radius: var(--axon-radius-xs, 6px) !important;
+}
+
+/* --- 分页 --- */
+.el-pagination .el-pager li {
+  border-radius: var(--axon-radius-xs, 6px) !important;
+}
+
+/* --- 对话框 / 抽屉 --- */
+.el-overlay {
+  background-color: rgb(15 23 42 / 36%);
+}
+
+.el-dialog {
+  max-width: calc(100vw - 32px);
+  overflow: hidden;
+  border: 1px solid var(--axon-border);
+  border-radius: var(--axon-radius-lg, 16px) !important;
+  box-shadow: var(--axon-elevation-3) !important;
+}
+
+.el-dialog__header {
+  padding: 18px 20px 14px;
+  margin-right: 0;
+  border-bottom: 1px solid var(--axon-border);
+}
+
+.el-dialog__title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+  letter-spacing: -0.01em;
+}
+
+.el-dialog__body {
+  max-height: min(58vh, calc(100vh - 280px));
+  padding: 18px 20px;
+  overflow-y: auto;
+}
+
+.el-dialog__footer {
+  padding: 14px 20px 18px;
+  border-top: 1px solid var(--axon-border);
+}
+
+.el-message-box {
+  border: 1px solid var(--axon-border);
+  border-radius: var(--axon-radius-md, 12px) !important;
+  box-shadow: var(--axon-elevation-3) !important;
+}
+
+.dialog-fade-enter-active .el-dialog {
+  animation: axon-dialog-enter var(--axon-duration) var(--axon-ease-out);
+}
+
+.dialog-fade-leave-active .el-dialog {
+  animation: axon-dialog-leave var(--axon-duration-fast) var(--axon-ease-in);
+}
+
+@keyframes axon-dialog-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes axon-dialog-leave {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(4px) scale(0.99);
+  }
+}
+
+.el-drawer {
+  border-radius: var(--axon-radius-lg, 16px) 0 0 var(--axon-radius-lg, 16px) !important;
+}
+
+/* --- 消息提示 --- */
+.el-message {
+  border-radius: var(--axon-radius-sm, 8px) !important;
+}
+
+.el-notification {
+  border-radius: var(--axon-radius-md, 12px) !important;
+}
+
+/* --- 下拉菜单 --- */
+.el-dropdown-menu {
+  border-radius: var(--axon-radius-sm, 8px) !important;
+}
+
+/* --- 弹出框 --- */
+.el-popover {
+  border-radius: var(--axon-radius-sm, 8px) !important;
+}
+
+/* --- 开关 --- */
+.el-switch.is-checked .el-switch__core {
+  box-shadow: 0 0 0 2px var(--el-color-primary-light-7) inset;
+}
+
+/* --- 菜单项悬停 --- */
+.el-menu-item:hover,
+.el-sub-menu__title:hover {
+  overflow: hidden;
+  border-radius: var(--axon-radius-sm, 8px);
+}
+
+/* --- 顶栏操作：搜索/全屏/语言/通知/用户/设置统一 hover 反馈 --- */
+.navbar-bg-hover {
+  border-radius: var(--axon-radius-sm, 8px);
+  transition:
+    background-color var(--axon-duration-fast) var(--axon-ease-out),
+    color var(--axon-duration-fast) var(--axon-ease-out);
+}
+
+.navbar-bg-hover:hover {
+  background-color: var(--el-fill-color-light);
+}
+
+html.dark .navbar-bg-hover:hover {
+  background-color: var(--el-fill-color-dark);
+}
+
+html.dark .el-overlay {
+  background-color: rgb(0 0 0 / 55%);
+}
+
+/* 顶栏图标与按钮图标：hover 时轻微放大，回应鼠标而不移动布局 */
+.navbar-bg-hover svg,
+.navbar-bg-hover .iconify {
+  transition: transform var(--axon-duration-fast) var(--axon-ease-out);
+}
+
+.navbar-bg-hover:hover svg,
+.navbar-bg-hover:hover .iconify {
+  transform: scale(1.06);
+}
+
+.el-button .el-icon,
+.el-button svg {
+  transition: transform var(--axon-duration-fast) var(--axon-ease-out);
+}
+
+.el-button:not(.is-disabled):hover .el-icon,
+.el-button:not(.is-disabled):hover svg {
+  transform: scale(1.05);
+}
+
+/* --- 移动端：筛选与表格工具栏不横向挤压（2026-12-11 P1） --- */
+@media (width <= 760px) {
+  .el-form--inline .el-form-item {
+    display: flex;
+    width: 100%;
+    margin-right: 0;
+    margin-bottom: 12px;
+  }
+
+  .el-form--inline .el-form-item__content {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .el-form--inline .el-input,
+  .el-form--inline .el-select,
+  .el-form--inline .el-date-editor {
+    width: 100% !important;
+  }
+
+  .axon-table-bar-head {
+    flex-wrap: wrap;
+    gap: 8px;
+    height: auto;
+    padding: 4px 0;
+  }
+
+  .axon-table-bar-head > p {
+    width: 100%;
+  }
+
+  .axon-table-bar-head > .flex-ac {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    width: 100%;
+  }
+
+  .axon-table-bar-head .flex.mr-4 {
+    flex-wrap: wrap;
+    margin-right: 0;
+  }
+}
+
+/* --- 长表单底部操作栏：滚动时贴底，保存按钮始终可见（2026-12-11 P2） --- */
+.axon-sticky-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  background: var(--axon-surface);
+  box-shadow: 0 -10px 24px -22px
+    color-mix(in srgb, var(--axon-text) 30%, transparent);
+}

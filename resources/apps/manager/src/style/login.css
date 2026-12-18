@@ -1,0 +1,273 @@
+/*
+ * 管理后台登录页 · 设计令牌与共享关键帧
+ *
+ * 概念：信号场（Signal field）。
+ * 背景是「活的轴突网络」（Canvas 引擎，见 LoginBackground.vue：纤维网 + 星尘 + 扫描光带），
+ * 前景是两块内容：左侧叙事（标识 / 主张 / 说明 / 能力清单）与右侧登录卡片。
+ * 卡片是这块场里的信号终端——边框上一段冷光巡航，指针靠近时透亮，
+ * 提交时加速，失败时断裂转红并整卡轻震。
+ *
+ * 色相纪律：全站只有一支信号蓝（按钮 / 聚焦 / 流光 / 背景能量同一支），
+ * 背景的多彩只由蓝—青两色在极低透明度下叠出，不再有第二支暖色。
+ *
+ * 令牌挂在 .login-page 上（子组件继承读取），不向全局泄漏；
+ * 唯一全局的是关键帧与 <Transition> 类（子组件的元素也要用）。
+ * 注：本文件原为 pure-admin 模板遗留的死样式（.wave/.login-container 等，
+ * 全仓无引用），重制登录页时改作登录页令牌文件。
+ */
+.login-page {
+  /* ── 纸面 ─────────────────────────────────────────── */
+  --ax-bg-0: color-mix(in srgb, var(--el-color-primary) 3%, #fafbfc);
+  --ax-bg-1: color-mix(in srgb, var(--el-color-primary) 6%, #f3f5f8);
+  --ax-bg-2: color-mix(in srgb, var(--el-color-primary) 9%, #eef1f6);
+
+  /* ── 卡片 ─────────────────────────────────────────── */
+  /* 玻璃卡：半透 + 背景模糊，让背后的信号网隐约透出来 */
+  --ax-card: rgb(255 255 255 / 72%);
+  --ax-card-line: rgb(16 24 48 / 10%);
+  --ax-well: rgb(20 32 64 / 3.5%);
+
+  /* ── 文字 ─────────────────────────────────────────── */
+  --ax-ink: #101a33;
+  --ax-ink-2: #4c5b7a;
+  --ax-ink-3: #8592ab;
+
+  /* ── 线 ───────────────────────────────────────────── */
+  --ax-line: rgb(16 24 48 / 10%);
+  --ax-line-2: rgb(16 24 48 / 6%);
+  --ax-grid-line: rgb(23 32 45 / 3.6%);
+
+  /* ── 信号蓝（唯一交互色） ─────────────────────────── */
+  --ax-accent: var(--el-color-primary);
+  --ax-accent-hi: color-mix(in srgb, var(--el-color-primary) 82%, #fff);
+  --ax-accent-lo: color-mix(in srgb, var(--el-color-primary) 82%, #000);
+  --ax-accent-ink: var(--axon-on-primary);
+  --ax-accent-soft: color-mix(in srgb, var(--ax-accent) 10%, transparent);
+  --ax-accent-line: color-mix(in srgb, var(--ax-accent) 32%, transparent);
+  /* 背景能量色（Canvas 粒子 / 扫描光带 / 环境光晕） */
+  --ax-energy: color-mix(in srgb, var(--el-color-primary) 9%, transparent);
+  --ax-energy-2: color-mix(in srgb, var(--el-color-primary) 7%, transparent);
+  --ax-signal-line: color-mix(
+    in srgb,
+    var(--el-color-primary) 55%,
+    transparent
+  );
+  --ax-danger: #e5484d;
+
+  /* ── 控件 ─────────────────────────────────────────── */
+  --ax-field: rgb(20 32 64 / 3%);
+  --ax-field-line: rgb(16 24 48 / 12%);
+
+  /* ── 阴影（带偏移 + 柔和模糊，零偏移光晕只算装饰） ────── */
+  --ax-shadow-xs: 0 1px 2px rgb(16 24 48 / 7%);
+  --ax-shadow-pop: 0 8px 20px -12px rgb(16 24 48 / 40%);
+  --ax-shadow-card:
+    0 1px 2px rgb(16 24 48 / 6%), 0 30px 60px -34px rgb(16 24 48 / 30%);
+  /* 卡片底下的信号光：很淡的一层，只作「坐在信号上」的暗示 */
+  --ax-card-ambient: color-mix(in srgb, var(--ax-accent) 20%, transparent);
+  /* 主按钮：扁平实色（两个主题同一支蓝，白字对比度稳定） */
+  --ax-cta: var(--el-color-primary);
+  --ax-cta-hover: color-mix(in srgb, var(--el-color-primary) 82%, #fff);
+
+  /* ── 流光 ─────────────────────────────────────────── */
+  --ax-band: 1.5px;
+  --ax-band-halo: 3px;
+  --ax-radius: 18px;
+}
+
+html.dark .login-page {
+  --ax-bg-0: color-mix(in srgb, var(--el-color-primary) 4%, #070b14);
+  --ax-bg-1: color-mix(in srgb, var(--el-color-primary) 7%, #0a1120);
+  --ax-bg-2: color-mix(in srgb, var(--el-color-primary) 2%, #05080f);
+
+  --ax-card: rgb(14 20 34 / 70%);
+  --ax-card-line: rgb(255 255 255 / 12%);
+  --ax-well: rgb(255 255 255 / 4%);
+
+  --ax-ink: #e9effb;
+  --ax-ink-2: rgb(233 239 251 / 64%);
+  --ax-ink-3: rgb(233 239 251 / 42%);
+
+  --ax-line: rgb(255 255 255 / 12%);
+  --ax-line-2: rgb(255 255 255 / 7%);
+  --ax-grid-line: rgb(255 255 255 / 2.2%);
+
+  --ax-accent: var(--el-color-primary);
+  --ax-accent-hi: color-mix(in srgb, var(--el-color-primary) 84%, #fff);
+  --ax-accent-lo: color-mix(in srgb, var(--el-color-primary) 84%, #000);
+  --ax-accent-ink: var(--axon-on-primary);
+  --ax-energy: color-mix(in srgb, var(--el-color-primary) 7%, transparent);
+  --ax-energy-2: color-mix(in srgb, var(--el-color-primary) 5%, transparent);
+  --ax-signal-line: color-mix(
+    in srgb,
+    var(--el-color-primary) 55%,
+    transparent
+  );
+  --ax-danger: #ff6a6f;
+
+  --ax-field: rgb(255 255 255 / 4%);
+  --ax-field-line: rgb(255 255 255 / 14%);
+
+  --ax-shadow-xs: 0 1px 2px rgb(0 0 0 / 45%);
+  --ax-shadow-pop: 0 10px 24px -14px rgb(0 0 0 / 70%);
+  --ax-shadow-card:
+    0 2px 6px rgb(0 0 0 / 40%), 0 36px 72px -40px rgb(0 0 0 / 85%);
+  --ax-card-ambient: color-mix(in srgb, var(--ax-accent) 26%, transparent);
+  --ax-cta: var(--el-color-primary);
+  --ax-cta-hover: color-mix(in srgb, var(--el-color-primary) 84%, #fff);
+}
+
+/* color-mix 兜底（Chromium < 111 / Safari < 16.2）：退化为固定透明度 */
+@supports not (color: color-mix(in srgb, red, blue)) {
+  .login-page {
+    --ax-accent-soft: rgb(47 110 240 / 10%);
+    --ax-accent-line: rgb(47 110 240 / 32%);
+    --ax-card-ambient: rgb(47 110 240 / 30%);
+  }
+}
+
+/* ── 入场：一次编排（文案上浮 → 卡片落位） ───────────── */
+@keyframes ax-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ax-fade {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+/* 卡片边框上的流光：dash 位移（路径 pathLength 归一化为 100，位移取整周期 → 无缝） */
+@keyframes ax-conduct {
+  from {
+    stroke-dashoffset: 100;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* 提交时按钮上掠过一道高光 */
+@keyframes ax-sheen {
+  from {
+    transform: translateX(-140%) skewX(-18deg);
+  }
+
+  to {
+    transform: translateX(340%) skewX(-18deg);
+  }
+}
+
+@keyframes ax-breathe {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+
+  50% {
+    opacity: 0.9;
+  }
+}
+
+/* 失败：整卡轻震。用独立 translate 属性而非 transform——入场动画占用
+   transform，改 animation 简写会连带重跑入场；translate 与之互不干扰。 */
+@keyframes ax-shake {
+  10%,
+  90% {
+    translate: -2px 0;
+  }
+
+  20%,
+  80% {
+    translate: 3px 0;
+  }
+
+  30%,
+  50%,
+  70% {
+    translate: -5px 0;
+  }
+
+  40%,
+  60% {
+    translate: 5px 0;
+  }
+}
+
+/* 步骤轨当前项的一圈光晕 */
+@keyframes ax-ring {
+  0% {
+    box-shadow: 0 0 0 0 var(--ax-accent-soft);
+  }
+
+  70% {
+    box-shadow: 0 0 0 7px transparent;
+  }
+
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+/* 密码步 ↔ 两步验证切换（out-in） */
+@keyframes ax-step-in {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes ax-step-out {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+
+  to {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+}
+
+.ax-step-enter-active {
+  animation: ax-step-in 0.28s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.ax-step-leave-active {
+  animation: ax-step-out 0.2s ease both;
+}
+
+/* 减少动效：直接禁用动画与过渡，元素回落到静态样式。
+   （不能只用 animation-duration:0.01ms——那仍依赖时间轴推进；
+   时间轴被节流时会停在 from 状态，整页停在 opacity:0） */
+@media (prefers-reduced-motion: reduce) {
+  .login-page *,
+  .login-page *::before,
+  .login-page *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  /* 流光：留下静态一段作为装饰，柔光层隐藏 */
+  .ax-card__rim-halo {
+    opacity: 0 !important;
+  }
+}

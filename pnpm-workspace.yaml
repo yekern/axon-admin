@@ -1,0 +1,6 @@
+packages:
+  - "resources/apps/*"
+  - "resources/packages/*"
+allowBuilds:
+  '@parcel/watcher': false
+  esbuild: false

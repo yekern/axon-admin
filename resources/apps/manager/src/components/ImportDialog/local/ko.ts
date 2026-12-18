@@ -1,0 +1,30 @@
+export default {
+  batchImport: "일괄 가져오기",
+  templateName: "가져오기 템플릿.xlsx",
+  templateLinkLabel:
+    "{name} 다운로드(예시 행 포함; 예시 형식에 맞춰 입력 후 예시를 삭제하세요)",
+  stepDownload: "1. 템플릿 다운로드",
+  stepPick: "2. 파일 선택",
+  uploadDragText: "파일을 여기에 끌어다 놓거나",
+  clickPick: "클릭하여 선택",
+  uploadTip: ".xlsx만 지원하며 최대 {maxSize}MB",
+  pickedPrefix: "선택됨: {name}",
+  xlsxOnly: ".xlsx 파일만 지원됩니다",
+  fileTooLarge: "파일은 {maxSize}MB를 초과할 수 없습니다",
+  chooseFirst: "먼저 파일을 선택하세요",
+  importedWarn: "가져오기 완료: 성공 {success}건, 실패 {fail}건",
+  importedSuccess: "총 {success}건 가져옴",
+  resultTitle: "가져오기 완료: 성공 {success}건 / 전체 {total}건",
+  partialFail:
+    "일부 행 가져오기에 실패했습니다. 확인 후 수정하여 다시 업로드하세요(이미 성공한 행은 다시 가져오지 않습니다)",
+  emptyRows: "실패한 행 없음",
+  colRow: "행 번호",
+  colReason: "실패 사유",
+  downloadErrorCsv: "오류 목록.csv 다운로드",
+  closeBtn: "닫기",
+  startImport: "가져오기 시작",
+  downloadFail: "템플릿 다운로드 실패",
+  downloadFailEmpty: "템플릿 다운로드 실패: 응답이 비어 있음",
+  csvHeader: "행 번호,사유",
+  errorCsvFile: "가져오기 오류 목록.csv"
+} as const;

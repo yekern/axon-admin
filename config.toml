@@ -1,0 +1,266 @@
+# Axon configuration (TOML).
+# Every key is optional: framework defaults fill the rest and AXON_* env vars
+# override values at runtime. Uncomment/adjust the sections you need.
+
+[app]
+name = "axon-admin"
+env = "local"                    # local | dev | production
+url = ""                         # public base URL, used by URL generator / signatures
+key = "${AXON_APP_KEY}" # required; injected from gitignored .env
+# previous_key = "base64:..." # legacy one-generation rotation key (or AXON_APP_PREVIOUS_KEY)
+# previous_keys = ["base64:..."] # ordered previous keyring generations, newest first (or AXON_APP_PREVIOUS_KEYS)
+timezone = "UTC" # global timezone
+id_strategy = "snowflake"        # snowflake | auto (database.Model primary key)
+snowflake_node = 1               # 0..1023; use a unique value per instance
+
+[server]
+host = "0.0.0.0"
+port = 28080
+read_timeout = 10                # seconds
+write_timeout = 10
+read_header_timeout = 5
+idle_timeout = 60
+shutdown_timeout = 10
+max_body_bytes = 67108864
+trusted_proxies = ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"]
+
+[database]
+default = "main"
+
+[database.connections.main]
+driver = "mysql"                # sqlite | mysql | postgres
+#database = "storage/app.db"
+# MySQL/PostgreSQL example:
+# driver = "mysql"
+host = "127.0.0.1"
+port = 3306
+database = "axon_admin_dev"
+username = "root"
+password = "mysql@1234"
+max_open_conns = 100
+max_idle_conns = 10
+conn_max_lifetime = 3600
+log_level = "warn"
+
+[redis]
+addr = "127.0.0.1:6379"
+password = ""
+db = 0
+pool_size = 100
+
+[cache]
+driver = "redis"                # memory | redis | ristretto | database
+default_ttl = "5m"
+
+[cookie]
+path = "/"
+domain = ""
+secure = false                   # set true behind HTTPS in production
+http_only = true
+same_site = "lax"                # lax | strict | none
+max_age = 0                      # seconds; 0 = session cookie
+
+[jwt]
+default = "default"
+
+[jwt.guards.default]
+secret = "${AXON_JWT_GUARDS_DEFAULT_SECRET}"   # required; injected from gitignored .env
+issuer = "axon-admin"
+# algo = "HS256"                 # HS256 | HS384 | HS512
+# audience = ""
+# ttl = "2h"
+# refresh_ttl = "720h"
+
+[jwt.guards.admin]
+secret = "${AXON_JWT_GUARDS_ADMIN_SECRET}"     # admin console guard; injected from gitignored .env
+issuer = "axon-admin"
+ttl = "2h"
+refresh_ttl = "720h"
+
+[log]
+level = "info"                   # debug | info | warn | error
+# format = "console"             # unset to follow env preset: console (local/dev) / json (production)
+# output = "stdout"              # unset to follow env preset: stdout (local/dev) / file (production)
+gorm_level = "warn"              # silent | error | warn | info
+slow_sql = 200                   # ms
+
+[log.file]
+path = "./storage/logs/app.log"
+max_size = 100                   # MB
+max_age = 30                     # days
+max_backups = 30
+daily = true
+local_time = true
+compress = true
+
+[http_client]
+timeout = 10                     # seconds
+connect_timeout = 3
+retry = 2
+retry_wait = "200ms"
+retry_max_wait = "2s"
+max_idle_conns = 100
+max_idle_conns_per_host = 10
+# SafeURL (enabled by default): blocks loopback/private/link-local/metadata IPs,
+# pins DNS and guards redirects. Configure allowed_hosts for untrusted input;
+# allow_private_ips is an explicit trusted-internal opt-in (metadata stays blocked).
+allowed_schemes = ["http", "https"]
+allowed_hosts = []
+allow_private_ips = false
+max_redirects = 10
+skip_verify = false
+
+[queue]
+driver = "redis"                 # redis | database | sync | rocketmq | rabbitmq | nsq
+concurrency = 10
+retry_max = 3
+
+[queue.redis]
+stream = "events"
+group = "app-consumer"
+stream_max_len = 10000           # per-stream MAXLEN retention (<=0 uses default 10000)
+
+[queue.database]
+table = "queue_jobs"
+poll_interval = "100ms"
+
+# Experimental drivers (local real-broker regression passed; cross-host fault
+# injection and long-term production stability require independent acceptance):
+# - RocketMQ: requires endpoint in production; access_key + secret_key must be
+#   set together (half-configured credentials are rejected). probe_mode defaults
+#   to fail-closed "unverified"; "nameserver" opts into TCP nameserver reachability.
+# - NSQ: requires a non-empty valid nsqd host:port list; Probe checks all nsqd
+#   producer connections, but not consumer/lookupd/batch ack/failover semantics.
+# [queue.rocketmq]
+# endpoint = "127.0.0.1:9876"
+# access_key = ""
+# secret_key = ""
+# producer_group = ""
+# consumer_group = ""
+# probe_mode = "unverified"
+# [queue.nsq]
+# nsqd = ["127.0.0.1:4150"]
+# lookupd = ["127.0.0.1:4161"]
+
+[cron]
+enabled = true
+timezone = ""                    # empty follows app.timezone
+lock_ttl = 60                    # seconds; >0 enables per-job leader lease (requires shared cache redis/database for multi-instance)
+
+[storage]
+default = "local"
+
+[storage.disks.local]
+driver = "local"
+path = "/storage"                # URL prefix; files live under ./storage/objects
+
+# [storage.disks.s3]
+# driver = "s3"
+# endpoint = "s3.amazonaws.com"
+# region = "us-east-1"
+# bucket = "my-bucket"
+# access_key = "..."
+# secret_key = "..."
+# use_ssl = true
+
+[i18n]
+default = "zh"
+languages = ["zh", "en"]
+dir = "./locales"
+
+[view]
+dir = "./views"
+
+[vite]
+enabled = false
+public_dir = "./public"
+build_dir = "build"
+hot_file = "hot"
+
+[ws]
+path = "/ws"
+handshake_timeout = 10
+heartbeat = 30
+bus_enabled = true
+# bus_channel = "" # optional Redis pub/sub channel override; empty derives from app name/env
+allowed_origins = []
+
+[captcha]
+mode = "image"                   # image | behavior
+type = "digit"                   # digit | char | math | audio
+length = 4
+width = 120
+height = 40
+behavior_type = "slide"          # slide | drag | click | rotate
+tolerance = 5
+ttl = 120                        # seconds
+
+[sms]
+driver = "log"                   # aliyun | tencent | huawei | log
+default_sign = ""
+# [sms.aliyun]
+# access_key_id = ""
+# access_secret = ""
+# sign_name = ""
+
+[mail]
+driver = "log"                   # smtp | aliyun | tencent | sendcloud | log
+from = ""
+# [mail.smtp]
+# host = "smtp.example.com"
+# port = 465
+# username = "noreply@example.com"
+# password = "..."
+# ssl = true
+
+[session]
+cookie_name = "axon_session"
+ttl = 7200                       # seconds
+http_only = true
+secure = false
+same_site = "lax"
+domain = ""
+path = "/"
+
+[csrf]
+enabled = true
+header_name = "X-CSRF-Token"
+field_name = "_csrf"
+safe_methods = ["GET", "HEAD", "OPTIONS", "TRACE"]
+
+[cors]
+allowed_origins = []
+allowed_methods = ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
+allowed_headers = ["Authorization", "Content-Type"]
+exposed_headers = []
+allow_credentials = false
+max_age = 3600
+
+[ratelimit]
+enabled = true
+driver = "memory"                # memory | redis
+requests = 100
+window = "1m"
+key_by = "ip"                    # ip | user | ip+user
+trust_proxy = false
+
+[tracing]
+enabled = false
+endpoint = "localhost:4317"
+service_name = ""                # empty = app.name
+sample_ratio = 0.1
+
+# 业务配置段：在 config/*.go 定义结构体 + 默认值 + 校验并 init() 注册，
+# 同名 <section>.toml 与 AXON_<SECTION>_<FIELD> 可覆盖。
+# 密钥放 .env/环境变量，用 ${VAR} 引用。
+
+[api_docs]
+enabled = true # local/dev only; disable or protect in production
+path = "/docs"                   # Scalar UI
+spec_path = "/openapi.json"      # OpenAPI 3.0 JSON
+ui = "scalar"                    # scalar | none
+# Pinned Scalar standalone bundle. For offline/production self-hosting, download
+# this asset into public/scalar/standalone.js and set scalar_js_url="/scalar/standalone.js".
+scalar_js_url = "https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.88.2/dist/browser/standalone.js"
+title = ""                       # empty = "<app.name> API"
+description = ""

@@ -1,0 +1,5 @@
+# 中文语言包（i18n）
+validation.required = "必填字段不能为空"
+validation.min = "字段不满足最小长度"
+validation.max = "字段超过最大长度"
+validation.email = "邮箱格式不正确"

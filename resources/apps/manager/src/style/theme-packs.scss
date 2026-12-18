@@ -1,0 +1,385 @@
+/* ===== 主题包（2026-12-11 P1） =====
+   三套完整品牌主题：石墨蓝 / 瓷白青 / 午夜琥珀。
+   每套同时覆盖主色、画布/表面/边框/文本、图表色板、侧栏与 Element Plus 关键变量；
+   亮暗不是主题，是同主题的两套明度。选择入口在偏好设置「外观 → 主题包」。 */
+
+/* 主色派生：pure-admin 会把 --el-color-primary-* 写成 inline 值，这里用 !important 压过，
+   保证主题包切换后按钮/链接/选中态/图表 c1 同步。 */
+html[data-theme-pack] {
+  --pack-mix: #fff;
+  --axon-nav-border: var(--axon-border);
+  --el-color-primary: var(--pack-primary) !important;
+  --el-color-primary-light-1: color-mix(
+    in srgb,
+    var(--pack-primary) 90%,
+    var(--pack-mix)
+  ) !important;
+  --el-color-primary-light-2: color-mix(
+    in srgb,
+    var(--pack-primary) 80%,
+    var(--pack-mix)
+  ) !important;
+  --el-color-primary-light-3: color-mix(
+    in srgb,
+    var(--pack-primary) 70%,
+    var(--pack-mix)
+  ) !important;
+  --el-color-primary-light-4: color-mix(
+    in srgb,
+    var(--pack-primary) 60%,
+    var(--pack-mix)
+  ) !important;
+  --el-color-primary-light-5: color-mix(
+    in srgb,
+    var(--pack-primary) 50%,
+    var(--pack-mix)
+  ) !important;
+  --el-color-primary-light-6: color-mix(
+    in srgb,
+    var(--pack-primary) 40%,
+    var(--pack-mix)
+  ) !important;
+  --el-color-primary-light-7: color-mix(
+    in srgb,
+    var(--pack-primary) 30%,
+    var(--pack-mix)
+  ) !important;
+  --el-color-primary-light-8: color-mix(
+    in srgb,
+    var(--pack-primary) 20%,
+    var(--pack-mix)
+  ) !important;
+  --el-color-primary-light-9: color-mix(
+    in srgb,
+    var(--pack-primary) 10%,
+    var(--pack-mix)
+  ) !important;
+  --el-color-primary-dark-1: color-mix(
+    in srgb,
+    var(--pack-primary) 90%,
+    #000
+  ) !important;
+  --el-color-primary-dark-2: color-mix(
+    in srgb,
+    var(--pack-primary) 80%,
+    #000
+  ) !important;
+  --axon-primary: var(--pack-primary);
+  --axon-on-primary: #fff;
+
+  /* Element Plus 表面/文本/边框跟随主题包；组件不必逐个覆盖 */
+  --el-bg-color: var(--axon-surface);
+  --el-bg-color-overlay: var(--axon-surface-raised);
+  --el-bg-color-page: var(--axon-canvas);
+  --el-text-color-primary: var(--axon-text);
+  --el-text-color-regular: var(--axon-text-secondary);
+  --el-text-color-secondary: var(--axon-text-tertiary);
+  --el-border-color-lighter: var(--axon-border);
+  --el-border-color-light: var(--axon-border);
+  --el-border-color: var(--axon-border-strong);
+  --el-fill-color-light: var(--axon-surface-muted);
+}
+
+html.dark[data-theme-pack] {
+  --pack-mix: #141414;
+  --axon-on-primary: var(--axon-canvas);
+  --axon-nav-border: rgb(255 255 255 / 8%);
+}
+
+/* 品牌主色为亮色或自定义色时，primary 实心按钮统一用 --axon-on-primary 保证对比度 */
+html[data-theme-pack]
+  .el-button--primary:not(
+    .is-link,
+    .is-text,
+    .is-plain,
+    .is-dashed,
+    .is-disabled
+  ),
+html[data-theme-pack]
+  .el-button--primary:not(
+    .is-link,
+    .is-text,
+    .is-plain,
+    .is-dashed,
+    .is-disabled
+  ):hover,
+html[data-theme-pack]
+  .el-button--primary:not(
+    .is-link,
+    .is-text,
+    .is-plain,
+    .is-dashed,
+    .is-disabled
+  ):focus,
+html[data-theme-pack]
+  .el-button--primary:not(
+    .is-link,
+    .is-text,
+    .is-plain,
+    .is-dashed,
+    .is-disabled
+  ):active {
+  color: var(--axon-on-primary) !important;
+}
+
+/* plain primary hover 会变实心 primary：同样使用 on-primary 文字 */
+html[data-theme-pack] .el-button--primary.is-plain:not(.is-disabled):hover,
+html[data-theme-pack] .el-button--primary.is-plain:not(.is-disabled):active {
+  color: var(--axon-on-primary) !important;
+}
+
+/* ---------- Graphite / Cobalt ---------- */
+html[data-theme-pack="graphite"] {
+  --pack-primary: #2563eb;
+  --axon-canvas: #f6f7f9;
+  --axon-surface: #fff;
+  --axon-surface-raised: #fff;
+  --axon-surface-muted: #f2f4f7;
+  --axon-border: #e4e8ee;
+  --axon-border-strong: #d0d7e2;
+  --axon-text: #101828;
+  --axon-text-secondary: #475467;
+  --axon-text-tertiary: #98a2b3;
+  --c2: #06b6d4;
+  --c3: #8b5cf6;
+  --c4: #f59e0b;
+  --c5: #12b76a;
+  --c6: #ec4899;
+  --pure-theme-menu-bg: #fff;
+  --pure-theme-sub-menu-bg: #fff;
+  --pure-theme-menu-hover: #f2f4f7;
+  --pure-theme-menu-text: #344054;
+  --pure-theme-sub-menu-active-text: #2563eb;
+  --pure-theme-sidebar-logo: #fff;
+  --pure-theme-menu-title-hover: #101828;
+  --pure-theme-menu-active-before: #2563eb;
+}
+
+html[data-theme-pack="graphite"] .sidebar-container {
+  --pure-theme-menu-bg: #fff;
+  --pure-theme-sub-menu-bg: #fff;
+  --pure-theme-menu-hover: #f2f4f7;
+  --pure-theme-menu-text: #344054;
+  --pure-theme-sub-menu-active-text: #2563eb;
+  --pure-theme-sidebar-logo: #fff;
+  --pure-theme-menu-title-hover: #101828;
+  --pure-theme-menu-active-before: #2563eb;
+}
+
+html[data-theme-pack="graphite"] .sidebar-title {
+  color: #101828 !important;
+}
+
+html.dark[data-theme-pack="graphite"] {
+  --pack-primary: #60a5fa;
+  --axon-canvas: #0b0f16;
+  --axon-surface: #121826;
+  --axon-surface-raised: #1a2231;
+  --axon-surface-muted: #1a2231;
+  --axon-border: #263244;
+  --axon-border-strong: #334155;
+  --axon-text: #e6eaf2;
+  --axon-text-secondary: #98a2b3;
+  --axon-text-tertiary: #667085;
+  --c2: #22d3ee;
+  --c3: #a78bfa;
+  --c4: #fbbf24;
+  --c5: #32d583;
+  --c6: #f472b6;
+  --pure-theme-menu-bg: #0b0f16;
+  --pure-theme-sub-menu-bg: #0b0f16;
+  --pure-theme-menu-hover: rgb(255 255 255 / 6%);
+  --pure-theme-menu-text: rgb(255 255 255 / 78%);
+  --pure-theme-sub-menu-active-text: #fff;
+  --pure-theme-sidebar-logo: #0b0f16;
+  --pure-theme-menu-title-hover: #fff;
+  --pure-theme-menu-active-before: #60a5fa;
+}
+
+html.dark[data-theme-pack="graphite"] .sidebar-container {
+  --pure-theme-menu-bg: #0b0f16;
+  --pure-theme-sub-menu-bg: #0b0f16;
+  --pure-theme-menu-hover: rgb(255 255 255 / 6%);
+  --pure-theme-menu-text: rgb(255 255 255 / 78%);
+  --pure-theme-sub-menu-active-text: #fff;
+  --pure-theme-sidebar-logo: #0b0f16;
+  --pure-theme-menu-title-hover: #fff;
+  --pure-theme-menu-active-before: #60a5fa;
+}
+
+html.dark[data-theme-pack="graphite"] .sidebar-title {
+  color: #fff !important;
+}
+
+/* ---------- Porcelain / Teal ---------- */
+html[data-theme-pack="porcelain"] {
+  --pack-primary: #0f766e;
+  --axon-canvas: #f7f6f3;
+  --axon-surface: #fffdfa;
+  --axon-surface-raised: #fffdfa;
+  --axon-surface-muted: #f1eee8;
+  --axon-border: #e5e0d8;
+  --axon-border-strong: #d6d0c5;
+  --axon-text: #1f2933;
+  --axon-text-secondary: #5b6672;
+  --axon-text-tertiary: #98a2ab;
+  --c2: #c2410c;
+  --c3: #7c3aed;
+  --c4: #b45309;
+  --c5: #15803d;
+  --c6: #be185d;
+  --pure-theme-menu-bg: #fffdfa;
+  --pure-theme-sub-menu-bg: #fffdfa;
+  --pure-theme-menu-hover: #f1eee8;
+  --pure-theme-menu-text: #46525e;
+  --pure-theme-sub-menu-active-text: #0f766e;
+  --pure-theme-sidebar-logo: #fffdfa;
+  --pure-theme-menu-title-hover: #1f2933;
+  --pure-theme-menu-active-before: #0f766e;
+}
+
+html[data-theme-pack="porcelain"] .sidebar-container {
+  --pure-theme-menu-bg: #fffdfa;
+  --pure-theme-sub-menu-bg: #fffdfa;
+  --pure-theme-menu-hover: #f1eee8;
+  --pure-theme-menu-text: #46525e;
+  --pure-theme-sub-menu-active-text: #0f766e;
+  --pure-theme-sidebar-logo: #fffdfa;
+  --pure-theme-menu-title-hover: #1f2933;
+  --pure-theme-menu-active-before: #0f766e;
+}
+
+html[data-theme-pack="porcelain"] .sidebar-title {
+  color: #1f2933 !important;
+}
+
+html.dark[data-theme-pack="porcelain"] {
+  --pack-primary: #2dd4bf;
+  --axon-canvas: #0d1212;
+  --axon-surface: #141b1b;
+  --axon-surface-raised: #1c2626;
+  --axon-surface-muted: #1c2626;
+  --axon-border: #2a3838;
+  --axon-border-strong: #3a4a4a;
+  --axon-text: #e8f0ee;
+  --axon-text-secondary: #9aa8a4;
+  --axon-text-tertiary: #6b7a76;
+  --c2: #fb923c;
+  --c3: #c4b5fd;
+  --c4: #fbbf24;
+  --c5: #86efac;
+  --c6: #f9a8d4;
+  --pure-theme-menu-bg: #0d1212;
+  --pure-theme-sub-menu-bg: #0d1212;
+  --pure-theme-menu-hover: rgb(255 255 255 / 6%);
+  --pure-theme-menu-text: rgb(255 255 255 / 78%);
+  --pure-theme-sub-menu-active-text: #fff;
+  --pure-theme-sidebar-logo: #0d1212;
+  --pure-theme-menu-title-hover: #fff;
+  --pure-theme-menu-active-before: #2dd4bf;
+}
+
+html.dark[data-theme-pack="porcelain"] .sidebar-container {
+  --pure-theme-menu-bg: #0d1212;
+  --pure-theme-sub-menu-bg: #0d1212;
+  --pure-theme-menu-hover: rgb(255 255 255 / 6%);
+  --pure-theme-menu-text: rgb(255 255 255 / 78%);
+  --pure-theme-sub-menu-active-text: #fff;
+  --pure-theme-sidebar-logo: #0d1212;
+  --pure-theme-menu-title-hover: #fff;
+  --pure-theme-menu-active-before: #2dd4bf;
+}
+
+html.dark[data-theme-pack="porcelain"] .sidebar-title {
+  color: #fff !important;
+}
+
+/* ---------- Midnight / Amber ---------- */
+html[data-theme-pack="midnight"] {
+  --pack-primary: #c2410c;
+  --axon-canvas: #f5f6f8;
+  --axon-surface: #fff;
+  --axon-surface-raised: #fff;
+  --axon-surface-muted: #eef0f4;
+  --axon-border: #dfe3ea;
+  --axon-border-strong: #cbd2de;
+  --axon-text: #111827;
+  --axon-text-secondary: #4b5563;
+  --axon-text-tertiary: #9ca3af;
+  --c2: #2563eb;
+  --c3: #7c3aed;
+  --c4: #f59e0b;
+  --c5: #059669;
+  --c6: #db2777;
+  --pure-theme-menu-bg: #0b1220;
+  --pure-theme-sub-menu-bg: #0b1220;
+  --pure-theme-menu-hover: rgb(255 255 255 / 6%);
+  --pure-theme-menu-text: rgb(255 255 255 / 78%);
+  --pure-theme-sub-menu-active-text: #fff;
+  --pure-theme-sidebar-logo: #0b1220;
+  --pure-theme-menu-title-hover: #fff;
+  --pure-theme-menu-active-before: #c2410c;
+  --axon-nav-border: rgb(0 0 0 / 35%);
+
+  /* teleported popup 不继承 .sidebar-container 的 active 令牌 */
+  --axon-menu-active-bg: color-mix(in srgb, var(--pack-primary) 24%, #0b1220);
+  --axon-menu-active-text: #fff;
+}
+
+html[data-theme-pack="midnight"] .sidebar-container {
+  --pure-theme-menu-bg: #0b1220;
+  --pure-theme-sub-menu-bg: #0b1220;
+  --pure-theme-menu-hover: rgb(255 255 255 / 6%);
+  --pure-theme-menu-text: rgb(255 255 255 / 78%);
+  --pure-theme-sub-menu-active-text: #fff;
+  --pure-theme-sidebar-logo: #0b1220;
+  --pure-theme-menu-title-hover: #fff;
+  --pure-theme-menu-active-before: #c2410c;
+  --axon-menu-active-bg: color-mix(in srgb, var(--pack-primary) 24%, #0b1220);
+  --axon-menu-active-text: #fff;
+}
+
+html[data-theme-pack="midnight"] .sidebar-title {
+  color: #fff !important;
+}
+
+html.dark[data-theme-pack="midnight"] {
+  --pack-primary: #fbbf24;
+  --axon-canvas: #080b12;
+  --axon-surface: #101624;
+  --axon-surface-raised: #171f30;
+  --axon-surface-muted: #171f30;
+  --axon-border: #263349;
+  --axon-border-strong: #33445e;
+  --axon-text: #edf1f7;
+  --axon-text-secondary: #94a3b8;
+  --axon-text-tertiary: #64748b;
+  --c2: #60a5fa;
+  --c3: #a78bfa;
+  --c4: #f97316;
+  --c5: #34d399;
+  --c6: #f472b6;
+  --pure-theme-menu-bg: #080b12;
+  --pure-theme-sub-menu-bg: #080b12;
+  --pure-theme-menu-hover: rgb(255 255 255 / 6%);
+  --pure-theme-menu-text: rgb(255 255 255 / 78%);
+  --pure-theme-sub-menu-active-text: #fff;
+  --pure-theme-sidebar-logo: #080b12;
+  --pure-theme-menu-title-hover: #fff;
+  --pure-theme-menu-active-before: #fbbf24;
+}
+
+html.dark[data-theme-pack="midnight"] .sidebar-container {
+  --pure-theme-menu-bg: #080b12;
+  --pure-theme-sub-menu-bg: #080b12;
+  --pure-theme-menu-hover: rgb(255 255 255 / 6%);
+  --pure-theme-menu-text: rgb(255 255 255 / 78%);
+  --pure-theme-sub-menu-active-text: #fff;
+  --pure-theme-sidebar-logo: #080b12;
+  --pure-theme-menu-title-hover: #fff;
+  --pure-theme-menu-active-before: #fbbf24;
+}
+
+html.dark[data-theme-pack="midnight"] .sidebar-title {
+  color: #fff !important;
+}

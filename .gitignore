@@ -1,0 +1,41 @@
+# Runtime data (SQLite, uploads, logs)
+/storage/
+*.db
+*.sqlite
+*.sqlite3
+
+# Local environment / secrets
+.env
+.env.*
+!.env.example
+
+# Go build / test artifacts
+/bin/
+/dist/
+/axon-admin
+*.test
+*.out
+coverage.*
+coverage/
+
+# Frontend dependencies and build output
+node_modules/
+resources/apps/manager/dist/
+/public/manager/
+*.tsbuildinfo
+.eslintcache
+.pnpm-store/
+.vite/
+
+# Logs and temp files
+*.log
+/logs/
+/tmp/
+
+# IDE / OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*~

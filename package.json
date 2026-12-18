@@ -1,0 +1,41 @@
+{
+  "name": "axon-frontend",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "build:manager": "pnpm -F manager build",
+    "build:all": "pnpm -r build"
+  },
+  "pnpm": {
+    "allowedDeprecatedVersions": {
+      "are-we-there-yet": "*",
+      "sourcemap-codec": "*",
+      "lodash.isequal": "*",
+      "domexception": "*",
+      "w3c-hr-time": "*",
+      "inflight": "*",
+      "npmlog": "*",
+      "rimraf": "*",
+      "stable": "*",
+      "gauge": "*",
+      "abab": "*",
+      "glob": "*"
+    },
+    "onlyBuiltDependencies": [
+      "@parcel/watcher",
+      "core-js",
+      "es5-ext",
+      "esbuild",
+      "typeit",
+      "vue-demi",
+      "@tailwindcss/oxide",
+      "@vue-office/docx",
+      "@vue-office/excel",
+      "@vue-office/pdf",
+      "@vue-office/pptx"
+    ],
+    "patchedDependencies": {
+      "element-plus@2.14.7": "patches/element-plus@2.14.7.patch"
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "framework_version": "v0.2.3",
+  "template": "default",
+  "template_version": "1",
+  "module": "axon-admin",
+  "app_name": "axon-admin"
+}

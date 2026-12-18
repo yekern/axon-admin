@@ -1,0 +1,252 @@
+.el-form-item__label {
+  font-weight: 500;
+  color: var(--el-text-color-regular);
+}
+
+/* plain(幽灵)按钮视觉修复:EP 默认底色 light-9 近白、边框 light-5,
+   观感「蓝不蓝白不白」;统一提为 light-8 底 + light-4 边,悬停仍由
+   EP 变量切实心(白字)。选择器带 .el-button 前缀抬特异性(EP 常态规则仅两类,加载序靠后也压不住) */
+@each $type in primary, success, warning, danger, info {
+  .el-button.el-button--#{$type}.is-plain {
+    --el-button-bg-color: var(--el-color-#{$type}-light-8);
+    --el-button-border-color: var(--el-color-#{$type}-light-4);
+  }
+}
+
+/* 暗色例外 —— primary 家族的 light-* 不是暗色变量:pure-admin 的主题注入用 inline style
+   把它们固定成「向白混」的浅色(lighten,不区分主题),所以 plain/dashed primary 在暗色下
+   会变成亮蓝块(其它类型走 EP 暗色变量,会自动变暗 ✓)。改用半透明主题色:叠在什么底色上
+   就是什么主题的浅调,明暗自适应。 */
+.dark {
+  .el-button.el-button--primary.is-plain,
+  .el-button.el-button--primary.is-dashed {
+    --el-button-bg-color: color-mix(
+      in srgb,
+      var(--el-color-primary) 16%,
+      transparent
+    );
+    --el-button-border-color: color-mix(
+      in srgb,
+      var(--el-color-primary) 45%,
+      transparent
+    );
+  }
+}
+
+.el-breadcrumb__inner,
+.el-breadcrumb__inner a {
+  font-weight: 400 !important;
+}
+
+.el-dropdown-menu {
+  padding: 0 !important;
+}
+
+.is-dark {
+  z-index: 9999 !important;
+}
+
+/* 重置 el-button 中 icon 的 margin */
+.reset-margin [class*="el-icon"] + span {
+  margin-left: 2px !important;
+}
+
+/* 自定义 popover 的类名 */
+.pure-popper {
+  padding: 0 !important;
+}
+
+/* nprogress 适配 element-plus 的主题色 */
+#nprogress {
+  & .bar {
+    background-color: var(--el-color-primary) !important;
+  }
+
+  & .peg {
+    box-shadow:
+      0 0 10px var(--el-color-primary),
+      0 0 5px var(--el-color-primary) !important;
+  }
+
+  & .spinner-icon {
+    border-top-color: var(--el-color-primary);
+    border-left-color: var(--el-color-primary);
+  }
+}
+
+.pure-dialog {
+  .el-dialog__header.show-close {
+    padding-right: 16px;
+  }
+
+  .el-dialog__headerbtn {
+    top: 16px;
+    right: 12px;
+    width: 24px;
+    height: 24px;
+  }
+
+  .pure-dialog-svg {
+    color: var(--el-color-info);
+  }
+
+  .el-dialog__footer {
+    padding-top: 0;
+  }
+}
+
+/* 全局覆盖element-plus的el-tour、el-dialog、el-drawer、el-message-box、el-notification组件右上角关闭图标和el-upload上传文件列表右侧关闭图标的样式，表现更鲜明 */
+.el-dialog__headerbtn,
+.el-message-box__headerbtn {
+  &:hover {
+    .el-dialog__close {
+      color: var(--el-color-info) !important;
+    }
+  }
+}
+
+.el-icon {
+  &.el-tour__close,
+  &.el-dialog__close,
+  &.el-drawer__close,
+  &.el-message-box__close,
+  &.el-notification__closeBtn,
+  .el-upload-list__item.is-ready &.el-icon--close {
+    width: 24px;
+    height: 24px;
+    outline: none;
+    border-radius: var(--axon-radius-xs, 6px);
+    transition:
+      background-color 0.2s,
+      color 0.2s;
+
+    &:hover {
+      color: rgb(0 0 0 / 88%) !important;
+      text-decoration: none;
+      background-color: rgb(0 0 0 / 6%);
+
+      .pure-dialog-svg {
+        color: rgb(0 0 0 / 88%) !important;
+      }
+    }
+  }
+}
+
+/* 克隆并自定义 ElMessage 样式，不会影响 ElMessage 原本样式，在 src/utils/message.ts 中调用自定义样式 ElMessage 方法即可，整体暗色风格在 src/style/dark.scss 文件进行了适配 */
+.pure-message {
+  background: #fff !important;
+  border-width: 0 !important;
+  box-shadow: var(--axon-elevation-3) !important;
+
+  & .el-message__content {
+    color: #000000d9 !important;
+    pointer-events: all !important;
+    background-image: initial !important;
+  }
+
+  & .el-message__closeBtn {
+    outline: none;
+    border-radius: 4px;
+    transition:
+      background-color 0.2s,
+      color 0.2s;
+
+    &:hover {
+      background-color: rgb(0 0 0 / 6%);
+    }
+  }
+}
+
+/* 自定义菜单搜索样式 */
+.pure-search-dialog {
+  @media screen and (width > 760px) and (width <= 940px) {
+    .el-input__inner {
+      font-size: 12px;
+    }
+  }
+
+  @media screen and (width <= 470px) {
+    .el-input__inner {
+      font-size: 12px;
+    }
+  }
+
+  .el-dialog__header {
+    display: none;
+  }
+
+  .el-input__inner {
+    font-size: 1.2em;
+  }
+
+  .el-dialog__footer {
+    width: calc(100% + 32px);
+    padding: 10px 20px;
+    margin: auto -16px -16px;
+    box-shadow:
+      0 -1px 0 0 #e0e3e8,
+      0 -3px 6px 0 rgb(69 98 155 / 12%);
+  }
+}
+
+/* 仿 el-scrollbar 滚动条样式，支持大多数浏览器，如Chrome、Edge、Firefox、Safari等。整体暗色风格在 src/style/dark.scss 文件进行了适配 */
+.pure-scrollbar {
+  scrollbar-color: rgb(221 222 224) transparent; /* 滑块颜色、轨道颜色 */
+
+  /* Firefox */
+  scrollbar-width: thin; /* 可选值为 'auto', 'thin', 'none' */
+  ::-webkit-scrollbar {
+    width: 6px; /* 滚动条宽度 */
+  }
+
+  /* 滚动条轨道 */
+  ::-webkit-scrollbar-track {
+    background: transparent; /* 轨道颜色 */
+  }
+
+  /* 滚动条滑块 */
+  ::-webkit-scrollbar-thumb {
+    background-color: rgb(221 222 224);
+    border-radius: 4px;
+  }
+
+  /* 滚动条滑块：hover状态 */
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgb(199 201 203); /* 滑块hover颜色 */
+  }
+}
+
+/* 多语言表头:中英韩文案长度差异大,列头禁换行、过长省略——
+   换行会造成各列表头行高参差(如 80px 窄列装 en 长 label 折 3 行);
+   列宽基准见 frontend.md 表格规则(按 en 最长词预留,窄列用 min-width)。
+   仍被截断的极长 label 属列宽未治理,提示 hover 无 title 时按列宽规则修列定义。 */
+.el-table {
+  th {
+    .cell {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+}
+
+/* 表格操作列:分隔符(el-divider)与操作按钮常各自条件渲染——
+   v-auth 无权限时直接移除按钮 DOM(v-if 同理),但分隔符仍留在原地,
+   于是出现「编辑 || 删除」连排或悬空竖线(如行尾/行首孤立的 |)。
+   此处按分隔符的位置状态兜底:按钮被移除后,分隔符自动归位。
+
+   间距补偿:被隐藏的分隔符连同其左右 margin(8px+8px)一起消失,
+   紧跟在「孤立分隔符」之后的链接补 margin-left(相邻选择器看 DOM 结构,
+   不看可见性,故必须按隐藏分隔符的相邻位置写,不能写 .link + .link)。 */
+.el-table .cell {
+  > .el-divider:first-child,
+  > .el-divider:last-child,
+  > .el-divider + .el-divider {
+    display: none;
+  }
+
+  > .el-divider:first-child + .el-link,
+  > .el-divider + .el-divider + .el-link {
+    margin-left: 16px;
+  }
+}

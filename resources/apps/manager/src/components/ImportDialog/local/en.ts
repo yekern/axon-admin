@@ -1,0 +1,30 @@
+export default {
+  batchImport: "Batch Import",
+  templateName: "Import Template.xlsx",
+  templateLinkLabel:
+    "Download {name} (contains an example row; fill it in following the example format and delete the example before importing)",
+  stepDownload: "1. Download template",
+  stepPick: "2. Choose file",
+  uploadDragText: "Drag a file here, or",
+  clickPick: "click to choose",
+  uploadTip: "Only .xlsx supported, up to {maxSize}MB",
+  pickedPrefix: "Selected: {name}",
+  xlsxOnly: "Only .xlsx files are supported",
+  fileTooLarge: "File must not exceed {maxSize}MB",
+  chooseFirst: "Please select a file first",
+  importedWarn: "Import finished: {success} succeeded, {fail} failed",
+  importedSuccess: "{success} rows imported",
+  resultTitle: "Import finished: {success} succeeded / {total} in total",
+  partialFail:
+    "Some rows failed to import. Please correct and re-upload (rows that already succeeded will not be imported again)",
+  emptyRows: "No failed rows",
+  colRow: "Row",
+  colReason: "Reason",
+  downloadErrorCsv: "Download error list.csv",
+  closeBtn: "Close",
+  startImport: "Start Import",
+  downloadFail: "Failed to download template",
+  downloadFailEmpty: "Failed to download template: empty response",
+  csvHeader: "Row,Reason",
+  errorCsvFile: "Import error list.csv"
+} as const;
