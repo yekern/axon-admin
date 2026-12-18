@@ -44,8 +44,10 @@ func (s *Service) AccessibleRoutes(ctx context.Context, identity *support.Identi
 		Order("sort ASC, id ASC")
 	if !access.IsSuper {
 		db = db.Joins("JOIN admin_role_menu ON admin_role_menu.menu_id = admin_menu.id").
+			Joins("JOIN admin_role ON admin_role.id = admin_role_menu.role_id").
 			Joins("JOIN admin_user_role ON admin_user_role.role_id = admin_role_menu.role_id").
 			Where("admin_user_role.user_id = ?", access.User.ID).
+			Where("admin_role.status = ? AND admin_role.deleted_at IS NULL", models.AdminStatusEnabled).
 			Distinct("admin_menu.*")
 	}
 	if err := db.Find(&rows).Error; err != nil {
@@ -145,10 +147,11 @@ func buildRouteTree(rows []models.AdminMenu, lang string) []*RouteNode {
 			Name:      m.Name,
 			Component: m.Component,
 			Meta: RouteMeta{
-				Title:    localizedTitle(m.Title, m.TitleI18n, lang),
-				Icon:     m.Icon,
-				Rank:     rank,
-				ShowLink: m.IsVisible == models.AdminStatusEnabled,
+				Title:     localizedTitle(m.Title, m.TitleI18n, lang),
+				TitleI18n: routeTitleI18n(m.Title, m.TitleI18n),
+				Icon:      m.Icon,
+				Rank:      rank,
+				ShowLink:  m.IsVisible == models.AdminStatusEnabled,
 			},
 			dir: m.Type == models.AdminMenuTypeDir,
 		}
@@ -197,6 +200,14 @@ func parseTitleI18n(raw string) map[string]string {
 		return map[string]string{}
 	}
 	return out
+}
+
+func routeTitleI18n(title, raw string) map[string]string {
+	translations := parseTitleI18n(raw)
+	if translations["zh"] == "" {
+		translations["zh"] = title
+	}
+	return translations
 }
 
 func localizedTitle(title, raw, lang string) string {

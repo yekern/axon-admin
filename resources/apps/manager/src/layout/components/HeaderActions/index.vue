@@ -1,6 +1,10 @@
 <script setup lang="ts">
+import { ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import { useNav } from "@/layout/hooks/useNav";
+import { useUserStoreHook } from "@/store/modules/user";
+import { resolveAvatarUrl } from "@/utils/avatar";
+import Avatar from "@/assets/user.jpg";
 import { useLockStoreHook } from "@/store/modules/lock";
 import LaySearch from "../lay-search/index.vue";
 import LangSwitcher from "../LangSwitcher/index.vue";
@@ -17,7 +21,18 @@ import LockLine from "~icons/ri/lock-line";
 // 放在独立组件里避免 NavHorizontal/NavMix/LayNavbar 三份实现漂移。
 const router = useRouter();
 const lockStore = useLockStoreHook();
-const { logout, onPanel, username, userAvatar, avatarsStyle } = useNav();
+const userStore = useUserStoreHook();
+const { logout, onPanel, username, avatarsStyle } = useNav();
+const avatarSrc = ref(Avatar);
+
+watch(
+  () => userStore.avatar,
+  async avatar => {
+    const url = await resolveAvatarUrl(avatar);
+    avatarSrc.value = url || Avatar;
+  },
+  { immediate: true }
+);
 
 const goToProfile = () => {
   router.push("/permission/user/profile");
@@ -63,7 +78,7 @@ const goToProfile = () => {
     <!-- 个人中心 / 退出登录 -->
     <el-dropdown trigger="click">
       <span class="el-dropdown-link navbar-bg-hover select-none">
-        <img :src="userAvatar" :style="avatarsStyle" />
+        <img :src="avatarSrc" :style="avatarsStyle" />
         <p v-if="username" class="dark:text-white">{{ username }}</p>
       </span>
       <template #dropdown>

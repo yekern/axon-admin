@@ -110,9 +110,38 @@ func (s *Service) Storage(ctx context.Context) (StorageSettings, error) {
 		out.ImageProcessor = v
 	}
 	out.ImageServiceURL = values["storage.image_service_url"]
-	out.ImageServiceKey = values["storage.image_service_key"]
-	out.ImageServiceSalt = values["storage.image_service_salt"]
+	out.ImageServiceKey = s.decryptStorageSecret(values["storage.image_service_key"])
+	out.ImageServiceSalt = s.decryptStorageSecret(values["storage.image_service_salt"])
 	return out, nil
+}
+
+func (s *Service) decryptStorageSecret(raw string) string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return ""
+	}
+	if s == nil || s.app == nil || s.app.Cipher() == nil {
+		return raw
+	}
+	if !strings.HasPrefix(raw, "v3:") {
+		return raw
+	}
+	plain, err := s.app.Cipher().Decrypt(raw)
+	if err != nil {
+		return ""
+	}
+	return plain
+}
+
+func (s *Service) encryptStorageSecret(plain string) (string, error) {
+	plain = strings.TrimSpace(plain)
+	if plain == "" {
+		return "", nil
+	}
+	if s == nil || s.app == nil || s.app.Cipher() == nil {
+		return plain, nil
+	}
+	return s.app.Cipher().Encrypt(plain)
 }
 
 // SaveStorage 校验并保存全局存储策略。
@@ -136,6 +165,17 @@ func (s *Service) SaveStorage(ctx context.Context, in StorageSettings) *axonhttp
 	in.ImageServiceURL = strings.TrimSpace(in.ImageServiceURL)
 	in.ImageServiceKey = strings.TrimSpace(in.ImageServiceKey)
 	in.ImageServiceSalt = strings.TrimSpace(in.ImageServiceSalt)
+	existing, existingErr := s.Storage(ctx)
+	if existingErr != nil {
+		return shared.Internal(existingErr)
+	}
+	const maskedSecret = "********"
+	if in.ImageServiceKey == "" || in.ImageServiceKey == maskedSecret {
+		in.ImageServiceKey = existing.ImageServiceKey
+	}
+	if in.ImageServiceSalt == "" || in.ImageServiceSalt == maskedSecret {
+		in.ImageServiceSalt = existing.ImageServiceSalt
+	}
 	const (
 		maxUploadCap = int64(2048) * 1024 * 1024
 		minChunk     = int64(64 * 1024)
@@ -147,6 +187,8 @@ func (s *Service) SaveStorage(ctx context.Context, in StorageSettings) *axonhttp
 		return shared.BadRequest("分片阈值不能小于 0.0625MB")
 	case in.ChunkSize > maxUploadCap:
 		return shared.BadRequest("分片阈值不能超过 2048MB")
+	case in.MaxUploadSize > 0 && in.ChunkSize > 0 && in.MaxUploadSize > in.ChunkSize*10000:
+		return shared.BadRequest("单文件上限不能超过分片阈值 × 10000")
 	case in.RatePerMinute < 0:
 		return shared.BadRequest("每分钟上传请求数不能为负数")
 	case in.DailyQuota < 0:
@@ -176,6 +218,14 @@ func (s *Service) SaveStorage(ctx context.Context, in StorageSettings) *axonhttp
 	if err != nil {
 		return shared.Internal(err)
 	}
+	keyEnc, err := s.encryptStorageSecret(in.ImageServiceKey)
+	if err != nil {
+		return shared.Internal(err)
+	}
+	saltEnc, err := s.encryptStorageSecret(in.ImageServiceSalt)
+	if err != nil {
+		return shared.Internal(err)
+	}
 	meta := make(map[string]Meta, len(storageKeys))
 	for _, k := range storageKeys {
 		meta[k.key] = Meta{ValueType: k.typ, Name: k.name}
@@ -191,8 +241,8 @@ func (s *Service) SaveStorage(ctx context.Context, in StorageSettings) *axonhttp
 		{Key: "storage.image_quality_level", Value: quality, Meta: meta["storage.image_quality_level"]},
 		{Key: "storage.image_processor", Value: processor, Meta: meta["storage.image_processor"]},
 		{Key: "storage.image_service_url", Value: in.ImageServiceURL, Meta: meta["storage.image_service_url"]},
-		{Key: "storage.image_service_key", Value: in.ImageServiceKey, Meta: meta["storage.image_service_key"]},
-		{Key: "storage.image_service_salt", Value: in.ImageServiceSalt, Meta: meta["storage.image_service_salt"]},
+		{Key: "storage.image_service_key", Value: keyEnc, Meta: meta["storage.image_service_key"]},
+		{Key: "storage.image_service_salt", Value: saltEnc, Meta: meta["storage.image_service_salt"]},
 	}
 	if err := s.UpsertValues(ctx, entries); err != nil {
 		return shared.Internal(err)

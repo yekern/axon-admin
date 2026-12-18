@@ -23,10 +23,13 @@ const (
 	challengePrefix = "admin:2fa:challenge:"
 )
 
+const max2FAAttempts = 5
+
 type twoFAChallenge struct {
 	UserID    uint64 `json:"user_id"`
 	Kind      string `json:"kind"`
 	CreatedAt int64  `json:"created_at"`
+	Attempts  int    `json:"attempts,omitempty"`
 }
 
 func (s *Service) loginSecondFactorKind(ctx context.Context, userID uint64, security sysconfig.SecuritySettings) (string, error) {
@@ -94,6 +97,26 @@ func (s *Service) consumeChallenge(ctx context.Context, token string) {
 	s.cacheDel(ctx, challengePrefix+strings.TrimSpace(token))
 }
 
+// recordChallengeFailure 累计验证失败次数;超过上限后作废挑战,返回是否仍可继续尝试。
+func (s *Service) recordChallengeFailure(ctx context.Context, token string, ch *twoFAChallenge) bool {
+	ch.Attempts++
+	if ch.Attempts >= max2FAAttempts {
+		s.consumeChallenge(ctx, token)
+		return false
+	}
+	remaining := challengeTTL - time.Since(time.Unix(ch.CreatedAt, 0))
+	if remaining <= 0 {
+		s.consumeChallenge(ctx, token)
+		return false
+	}
+	if s.app != nil && s.app.Cache() != nil {
+		if data, err := json.Marshal(ch); err == nil {
+			_ = s.app.Cache().Set(ctx, challengePrefix+strings.TrimSpace(token), string(data), remaining)
+		}
+	}
+	return true
+}
+
 // Login2FA 完成登录第二步(动态码或恢复码)，成功签发会话。
 func (s *Service) Login2FA(ctx context.Context, challengeToken, code string, rememberDevice bool, ip, userAgent, currentDeviceToken string) (*LoginResult, string, *axonhttp.Error) {
 	ch, aerr := s.getChallenge(ctx, challengeToken)
@@ -121,7 +144,10 @@ func (s *Service) Login2FA(ctx context.Context, challengeToken, code string, rem
 		return nil, "", verr
 	}
 	if !ok {
-		return nil, "", shared.Err2FACodeInvalid
+		if s.recordChallengeFailure(ctx, challengeToken, ch) {
+			return nil, "", shared.Err2FACodeInvalid
+		}
+		return nil, "", shared.Err2FAChallengeInvalid
 	}
 	s.consumeChallenge(ctx, challengeToken)
 	security, serr := s.sys.Security(ctx)
@@ -206,7 +232,10 @@ func (s *Service) BindActivate(ctx context.Context, challengeToken, code string,
 		return nil, "", shared.Internal(err)
 	}
 	if !verifyTOTP(secret, code, time.Now()) {
-		return nil, "", shared.Err2FACodeInvalid
+		if s.recordChallengeFailure(ctx, challengeToken, ch) {
+			return nil, "", shared.Err2FACodeInvalid
+		}
+		return nil, "", shared.Err2FAChallengeInvalid
 	}
 	if err := s.users.DB().WithContext(ctx).Model(&models.AdminUserTotp{}).
 		Where("user_id = ?", user.ID).Update("activated_at", time.Now().Unix()).Error; err != nil {

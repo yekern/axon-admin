@@ -12,6 +12,9 @@ import (
 	"axon-admin/internal/services/rbac"
 )
 
+// version is set via -ldflags "-X main.version=..." by `axon build --version`.
+var version = "0.1.0"
+
 func main() {
 	// 管理后台权限源通过 bootstrap.Options.Authorizer 注入（Provider 阶段不能
 	// 替换核心依赖），其 Bind 由 Provider 阶段绑定 DB/cache。
@@ -22,7 +25,7 @@ func main() {
 
 	opts := bootstrap.Options{
 		Name:           "axon-admin",
-		Version:        "0.1.0",
+		Version:        version,
 		Providers:      providers,
 		Commands:       app.Commands,
 		Configure:      app.Configure,

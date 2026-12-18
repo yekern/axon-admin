@@ -6,6 +6,7 @@ import { useLockStoreHook } from "@/store/modules/lock";
 import { useUserStoreHook } from "@/store/modules/user";
 import { verifyPassword } from "@/api/user";
 import { errText, errorMessage, isOk } from "@/utils/result";
+import { resolveAvatarUrl } from "@/utils/avatar";
 
 const { t } = useI18n();
 const lockStore = useLockStoreHook();
@@ -14,6 +15,15 @@ const userStore = useUserStoreHook();
 const password = ref("");
 const loading = ref(false);
 const inputRef = ref();
+const avatarSrc = ref("");
+
+watch(
+  () => userStore.avatar,
+  async avatar => {
+    avatarSrc.value = await resolveAvatarUrl(avatar);
+  },
+  { immediate: true }
+);
 // 锁屏遮罩 z-index(5000)高于 ElMessage 默认层级,toast 会被挡住;
 // 错误必须内联在卡片里,同时用 aria-live 让读屏软件播报。
 const errorText = ref("");
@@ -51,7 +61,7 @@ onMounted(() => nextTick(() => inputRef.value?.focus()));
 <template>
   <div class="lock-screen">
     <div class="lock-card">
-      <el-avatar :size="64" :src="userStore.avatar">
+      <el-avatar :size="64" :src="avatarSrc || undefined">
         {{ (userStore.nickname || userStore.username || "A").slice(0, 1) }}
       </el-avatar>
       <h2 class="lock-name">

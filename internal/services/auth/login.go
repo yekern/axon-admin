@@ -170,7 +170,7 @@ func (s *Service) finishLogin(ctx context.Context, user models.AdminUser, securi
 	roles, perms := access.API()
 	return &LoginResult{
 		ID:           uidStr,
-		Avatar:       user.Avatar,
+		Avatar:       s.resolveAvatarURL(ctx, user.Avatar),
 		Username:     user.Username,
 		Nickname:     user.Nickname,
 		Roles:        roles,

@@ -50,6 +50,7 @@ export const auditLogPage = (params?: {
   action?: string;
   success?: string;
   path?: string;
+  login_only?: boolean;
   start_at?: number;
   end_at?: number;
 }) => {

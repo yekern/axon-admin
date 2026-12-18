@@ -286,6 +286,9 @@ onMounted(async () => {
     <el-form-item :label="t('permission.userFormPassword')" prop="password">
       <el-input
         v-model="formData.password"
+        type="password"
+        show-password
+        autocomplete="new-password"
         :placeholder="t('permission.userPlPassword')"
         style="width: 90%"
       />

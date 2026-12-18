@@ -1,6 +1,27 @@
 package xlsx
 
-import "testing"
+import (
+	"archive/zip"
+	"bytes"
+	"fmt"
+	"testing"
+)
+
+func TestReadFirstSheetRejectsTooManyEntries(t *testing.T) {
+	var buf bytes.Buffer
+	zw := zip.NewWriter(&buf)
+	for i := 0; i < maxXlsxEntries+1; i++ {
+		if _, err := zw.Create(fmt.Sprintf("f%d.txt", i)); err != nil {
+			t.Fatalf("create zip entry: %v", err)
+		}
+	}
+	if err := zw.Close(); err != nil {
+		t.Fatalf("close zip: %v", err)
+	}
+	if _, err := ReadFirstSheet(buf.Bytes()); err == nil {
+		t.Fatal("archive with too many entries should be rejected")
+	}
+}
 
 func TestBuildAndReadFirstSheet(t *testing.T) {
 	rows := [][]string{

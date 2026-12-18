@@ -7,6 +7,7 @@ import { formatDateTime } from "@/utils/formatTime";
 import { formatFileSize } from "@/utils/formatSize";
 import { downloadExport } from "@/utils/download";
 import { errText, errorMessage, isOk } from "@/utils/result";
+import { hasAuth } from "@/router/utils";
 import {
   monitorLogFiles,
   monitorLogTail,
@@ -17,6 +18,7 @@ import {
 defineOptions({ name: "MonitorLogPage" });
 
 const { t } = useI18n();
+const canViewLog = computed(() => hasAuth("monitor:log:view"));
 
 type LogField = { key: string; value: string };
 type LogEntry = {
@@ -193,7 +195,12 @@ const loadFiles = async (selectFirst = false) => {
       selected.value = null;
       tail.value = null;
     }
-    if (selectFirst && !selected.value && files.value.length) {
+    if (
+      selectFirst &&
+      canViewLog.value &&
+      !selected.value &&
+      files.value.length
+    ) {
       const first =
         files.value.find(file => !file.compressed) || files.value[0];
       await selectFile(first);
@@ -206,6 +213,7 @@ const loadFiles = async (selectFirst = false) => {
 };
 
 const loadTail = async () => {
+  if (!canViewLog.value) return;
   if (!selected.value || selected.value.compressed) return;
   const name = selected.value.name;
   const seq = ++tailRequestSeq;
@@ -234,13 +242,19 @@ const selectFile = async (row: MonitorLogFile) => {
   tailLoading.value = false;
   selected.value = row;
   tail.value = null;
-  if (row.compressed) return;
+  if (row.compressed || !canViewLog.value) return;
   await loadTail();
 };
 
 const refreshFiles = async () => {
   await loadFiles(false);
-  if (selected.value && !selected.value.compressed) await loadTail();
+  if (
+    canViewLog.value &&
+    selected.value &&
+    !selected.value.compressed
+  ) {
+    await loadTail();
+  }
 };
 
 const handleLinesChange = () => loadTail();
@@ -285,7 +299,6 @@ onBeforeUnmount(stopAutoRefresh);
         <div class="log-sidebar__head">
           <span>{{ t("monitor.logCount", { n: files.length }) }}</span>
           <el-button
-            v-auth="'monitor:log:view'"
             link
             type="primary"
             :icon="Refresh"

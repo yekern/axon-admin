@@ -32,15 +32,31 @@ func NewService(app *axon.Application) *Service {
 	return &Service{app: app, logs: repositories.NewAdminAuditLogRepository(app)}
 }
 
-func (s *Service) access(ctx context.Context, identity *support.Identity) *axonhttp.Error {
-	_, aerr := rbac.AccessFor(ctx, s.logs.DB(), s.app.Cache(), identity)
-	return aerr
+var loginAuditPaths = []string{"/admin/api/auth/login", "/admin/api/auth/2fa/login", "/admin/api/auth/2fa/bind/activate"}
+
+func (s *Service) loadAccess(ctx context.Context, identity *support.Identity) (*rbac.Access, *axonhttp.Error) {
+	return rbac.AccessFor(ctx, s.logs.DB(), s.app.Cache(), identity)
+}
+
+func hasAuditPermission(access *rbac.Access, code string) bool {
+	if access == nil {
+		return false
+	}
+	if access.IsSuper {
+		return true
+	}
+	for _, p := range access.PermissionCodes {
+		if p == code {
+			return true
+		}
+	}
+	return false
 }
 
 func (s *Service) query(ctx context.Context, q Query, forceLogin bool) *gorm.DB {
 	db := s.logs.DB().WithContext(ctx).Model(&models.AdminAuditLog{})
 	if forceLogin {
-		db = db.Where("module = ? AND path = ?", "auth", "/admin/api/auth/login")
+		db = db.Where("module = ? AND path IN ?", "auth", loginAuditPaths)
 	} else {
 		if v := trim(q.Module); v != "" {
 			db = db.Where("module = ?", v)
@@ -69,16 +85,18 @@ func (s *Service) query(ctx context.Context, q Query, forceLogin bool) *gorm.DB 
 
 // List 分页查询审计日志。
 func (s *Service) List(ctx context.Context, identity *support.Identity, q Query) (*database.ListResult[Item], *axonhttp.Error) {
-	if aerr := s.access(ctx, identity); aerr != nil {
+	access, aerr := s.loadAccess(ctx, identity)
+	if aerr != nil {
 		return nil, aerr
 	}
+	forceLogin := q.LoginOnly || !hasAuditPermission(access, "audit:log:list")
 	page, pageSize := pagination.Normalize(q.Query)
 	var total int64
-	if err := s.query(ctx, q, false).Session(&gorm.Session{}).Count(&total).Error; err != nil {
+	if err := s.query(ctx, q, forceLogin).Session(&gorm.Session{}).Count(&total).Error; err != nil {
 		return nil, shared.Internal(err)
 	}
 	var rows []models.AdminAuditLog
-	if err := s.query(ctx, q, false).Order("created_at DESC, id DESC").
+	if err := s.query(ctx, q, forceLogin).Order("created_at DESC, id DESC").
 		Offset((page - 1) * pageSize).Limit(pageSize).Find(&rows).Error; err != nil {
 		return nil, shared.Internal(err)
 	}
@@ -91,8 +109,12 @@ func (s *Service) List(ctx context.Context, identity *support.Identity, q Query)
 
 // Modules 返回出现过日志记录的模块列表。
 func (s *Service) Modules(ctx context.Context, identity *support.Identity) ([]string, *axonhttp.Error) {
-	if aerr := s.access(ctx, identity); aerr != nil {
+	access, aerr := s.loadAccess(ctx, identity)
+	if aerr != nil {
 		return nil, aerr
+	}
+	if !hasAuditPermission(access, "audit:log:list") {
+		return []string{}, nil
 	}
 	mods := make([]string, 0)
 	if err := s.logs.DB().WithContext(ctx).Model(&models.AdminAuditLog{}).
@@ -104,7 +126,7 @@ func (s *Service) Modules(ctx context.Context, identity *support.Identity) ([]st
 
 // Export 导出审计日志 xlsx;loginOnly=true 时强制限定登录路径。
 func (s *Service) Export(ctx context.Context, identity *support.Identity, q Query, loginOnly bool) ([]byte, string, *axonhttp.Error) {
-	if aerr := s.access(ctx, identity); aerr != nil {
+	if _, aerr := s.loadAccess(ctx, identity); aerr != nil {
 		return nil, "", aerr
 	}
 	var rows []models.AdminAuditLog

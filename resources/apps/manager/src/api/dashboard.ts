@@ -1,5 +1,6 @@
 /** 工作台(仪表盘)接口与类型 */
 import { get } from "@/utils/request";
+import type { ApiEnvelopeFull } from "@/types/api";
 
 /** 单日计数(近 14 日,date 格式 MM-DD) */
 export interface TrendPoint {
@@ -57,5 +58,5 @@ export interface OverviewVo {
 
 /** 工作台总览 */
 export const dashboardOverview = () => {
-  return get<{ data: OverviewVo }>("dashboard/overview");
+  return get<ApiEnvelopeFull<OverviewVo>>("dashboard/overview");
 };

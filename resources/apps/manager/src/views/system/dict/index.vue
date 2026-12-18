@@ -92,10 +92,14 @@ const openTypeForm = (row?: any) => {
         submitHandler = h;
       }
     },
+    sureBtnLoading: true,
     contentRenderer: ({ options }) => h(TypeForm, options.props),
-    beforeSure: async done => {
-      if (submitHandler) (await submitHandler()) ? done() : done(false);
-      else done(false);
+    beforeSure: async (done, { closeLoading }) => {
+      if (submitHandler && (await submitHandler())) {
+        done();
+      } else {
+        closeLoading();
+      }
     },
     closeCallBack: ({ args }) => {
       if (args?.command === "sure") {
@@ -177,10 +181,14 @@ const openItemForm = (row?: any) => {
         submitHandler = h;
       }
     },
+    sureBtnLoading: true,
     contentRenderer: ({ options }) => h(ItemForm, options.props),
-    beforeSure: async done => {
-      if (submitHandler) (await submitHandler()) ? done() : done(false);
-      else done(false);
+    beforeSure: async (done, { closeLoading }) => {
+      if (submitHandler && (await submitHandler())) {
+        done();
+      } else {
+        closeLoading();
+      }
     },
     closeCallBack: ({ args }) => {
       if (args?.command === "sure") paginationRef.value?.refresh();

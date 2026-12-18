@@ -21,7 +21,8 @@ import (
 )
 
 type chunkSession struct {
-	Total int `json:"total"`
+	Total int    `json:"total"`
+	Owner uint64 `json:"owner"`
 }
 
 func chunkCacheKey(uploadID string) string { return "attachment:chunk:" + uploadID }
@@ -56,12 +57,12 @@ func (s *Service) getChunkSession(ctx context.Context, uploadID string) (*chunkS
 	return &sess, nil
 }
 
-func (s *Service) saveChunkSession(ctx context.Context, uploadID string, total int) error {
+func (s *Service) saveChunkSession(ctx context.Context, uploadID string, total int, owner uint64) error {
 	c := s.app.Cache()
 	if c == nil {
 		return errors.New("attachment: cache unavailable")
 	}
-	b, _ := json.Marshal(chunkSession{Total: total})
+	b, _ := json.Marshal(chunkSession{Total: total, Owner: owner})
 	return c.Set(ctx, chunkCacheKey(uploadID), string(b), chunkSessionTTL)
 }
 
@@ -94,8 +95,14 @@ func (s *Service) UploadChunk(ctx context.Context, identity *support.Identity, u
 	if err != nil && !errors.Is(err, errNoChunk) {
 		return nil, shared.Internal(err)
 	}
-	if sess != nil && sess.Total != total {
-		return nil, ErrChunkParams
+	uid := currentUID(identity)
+	if sess != nil {
+		if sess.Owner != 0 && sess.Owner != uid {
+			return nil, ErrChunkParams
+		}
+		if sess.Total != total {
+			return nil, ErrChunkParams
+		}
 	}
 	dir := chunkDir(uploadID)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -116,7 +123,7 @@ func (s *Service) UploadChunk(ctx context.Context, identity *support.Identity, u
 		_ = os.Remove(partPath)
 		return nil, ErrChunkMismatch
 	}
-	if err := s.saveChunkSession(ctx, uploadID, total); err != nil {
+	if err := s.saveChunkSession(ctx, uploadID, total, uid); err != nil {
 		return nil, shared.Internal(err)
 	}
 	return &ChunkResult{Received: index + 1, Total: total}, nil
@@ -147,6 +154,9 @@ func (s *Service) MergeChunks(ctx context.Context, identity *support.Identity, u
 			return nil, ErrChunkNotFound
 		}
 		return nil, shared.Internal(err)
+	}
+	if sess.Owner != 0 && sess.Owner != currentUID(identity) {
+		return nil, ErrChunkParams
 	}
 	if sess.Total != total {
 		return nil, ErrChunkMismatch
@@ -205,7 +215,7 @@ func (s *Service) MergeChunks(ctx context.Context, identity *support.Identity, u
 		return nil, aerr
 	}
 	hash := hex.EncodeToString(shaH.Sum(nil))
-	if existing, err := s.findExisting(ctx, hash, module); err != nil {
+	if existing, err := s.findExisting(ctx, hash, module, currentUID(identity)); err != nil {
 		return nil, shared.Internal(err)
 	} else if existing != nil {
 		s.clearChunk(ctx, uploadID)
@@ -230,6 +240,9 @@ func (s *Service) AbortChunk(ctx context.Context, identity *support.Identity, up
 	}
 	if !uploadIDRe.MatchString(uploadID) {
 		return ErrChunkParams
+	}
+	if sess, err := s.getChunkSession(ctx, uploadID); err == nil && sess.Owner != 0 && sess.Owner != currentUID(identity) {
+		return nil
 	}
 	s.clearChunk(ctx, uploadID)
 	return nil

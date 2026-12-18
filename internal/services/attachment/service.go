@@ -142,7 +142,8 @@ func (s *Service) Modules(ctx context.Context, identity *support.Identity) ([]st
 
 // Get 返回单个有效附件详情(attachment/url)。
 func (s *Service) Get(ctx context.Context, identity *support.Identity, id string) (*Item, *axonhttp.Error) {
-	if _, aerr := s.access(ctx, identity); aerr != nil {
+	access, aerr := s.access(ctx, identity)
+	if aerr != nil {
 		return nil, aerr
 	}
 	id = strings.TrimSpace(id)
@@ -156,8 +157,28 @@ func (s *Service) Get(ctx context.Context, identity *support.Identity, id string
 		}
 		return nil, shared.Internal(err)
 	}
+	if row.Visibility == models.AttachmentVisibilityPrivate &&
+		!hasAttachmentPermission(access, "attachment:list") &&
+		row.UploaderId != currentUID(identity) {
+		return nil, axonhttp.ErrNotFound
+	}
 	item := s.itemFromModel(ctx, &row, time.Now())
 	return &item, nil
+}
+
+func hasAttachmentPermission(access *rbac.Access, code string) bool {
+	if access == nil {
+		return false
+	}
+	if access.IsSuper {
+		return true
+	}
+	for _, p := range access.PermissionCodes {
+		if p == code {
+			return true
+		}
+	}
+	return false
 }
 
 // Delete 将附件移入回收站(软删)。

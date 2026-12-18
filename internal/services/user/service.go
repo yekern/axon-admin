@@ -41,7 +41,7 @@ func (s *Service) access(ctx context.Context, identity *support.Identity) (*rbac
 }
 
 func (s *Service) ensureUsernameUnique(ctx context.Context, username string, excludeID uint64) *axonhttp.Error {
-	db := s.users.DB().WithContext(ctx).Model(&models.AdminUser{}).Where("username = ?", username)
+	db := s.users.DB().WithContext(ctx).Unscoped().Model(&models.AdminUser{}).Where("username = ?", username)
 	if excludeID != 0 {
 		db = db.Where("id <> ?", excludeID)
 	}
@@ -76,11 +76,11 @@ func (s *Service) validateRefs(ctx context.Context, in SaveInput) *axonhttp.Erro
 	}
 	if len(in.RoleIDs) > 0 {
 		var count int64
-		if err := s.users.DB().WithContext(ctx).Model(&models.AdminRole{}).Where("id IN ?", in.RoleIDs).Count(&count).Error; err != nil {
+		if err := s.users.DB().WithContext(ctx).Model(&models.AdminRole{}).Where("id IN ? AND status = ?", in.RoleIDs, models.AdminStatusEnabled).Count(&count).Error; err != nil {
 			return shared.Internal(err)
 		}
 		if count != int64(len(in.RoleIDs)) {
-			return shared.BadRequest("角色不存在")
+			return shared.BadRequest("角色不存在或已停用")
 		}
 	}
 	return nil

@@ -5,6 +5,21 @@ import (
 	"testing"
 )
 
+func TestConfigKeyDomainPermission(t *testing.T) {
+	cases := map[string]string{
+		"security.totp_enabled":    "site:security:save",
+		"storage.max_upload_size":  "site:storage:save",
+		"brand.name":               "brand:save",
+		"notify.alert.webhook_url": "notify:alert:save",
+		"client.service_phone":     "",
+	}
+	for key, want := range cases {
+		if got := configKeyDomainPermission(key); got != want {
+			t.Fatalf("configKeyDomainPermission(%q)=%q want %q", key, got, want)
+		}
+	}
+}
+
 func TestNormalizeValue(t *testing.T) {
 	got, err := normalizeValue("json", ` { "a": 1 } `)
 	if err != nil || got != `{"a":1}` {

@@ -38,7 +38,8 @@ var (
 	errNoChunk = errors.New("attachment: chunk session not found")
 
 	forbiddenExts = map[string]bool{
-		".html": true, ".htm": true, ".shtml": true, ".xhtml": true,
+		".html": true, ".htm": true, ".shtml": true, ".shtm": true, ".xhtml": true, ".xht": true,
+		".mhtml": true, ".htc": true, ".xml": true, ".xsl": true, ".xslt": true,
 		".svg": true, ".svgz": true,
 		".js": true, ".mjs": true, ".cjs": true,
 		".php": true, ".php3": true, ".php4": true, ".php5": true, ".php7": true, ".php8": true, ".phtml": true, ".phar": true,

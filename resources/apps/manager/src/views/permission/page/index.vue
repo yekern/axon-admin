@@ -41,7 +41,7 @@ function onChange() {
       if (isOk(res)) {
         storageLocal().removeItem("async-routes");
         usePermissionStoreHook().clearAllCachePage();
-        initRouter();
+        void initRouter().catch(() => {});
       }
     });
 }

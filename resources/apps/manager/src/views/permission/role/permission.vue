@@ -28,18 +28,27 @@ const formData = ref({
   permission_ids: [] as (string | number)[]
 });
 
-// 校验 rules 用 computed(语言可切换)
+// 校验 rules 用 computed(语言可切换);空权限集合允许提交(后端支持清空)
 const rules = computed(() => ({
-  role_id: [
-    {
-      required: true,
-      message: t("permission.rolePlSelectRole"),
-      trigger: "change"
-    }
-  ],
-  permission_ids: [
-    { required: true, message: t("permission.rolePlPerms"), trigger: "change" }
-  ]
+	role_id: [
+		{
+			required: true,
+			message: t("permission.rolePlSelectRole"),
+			trigger: "change"
+		}
+	],
+	permission_ids: [
+		{
+			validator: (_rule: unknown, value: unknown, callback: (err?: Error) => void) => {
+				if (!Array.isArray(value)) {
+					callback(new Error(t("permission.rolePlPerms")));
+					return;
+				}
+				callback();
+			},
+			trigger: "change"
+		}
+	]
 }));
 
 const formRef = ref();
@@ -132,29 +141,36 @@ const handleCheck = (data: any) => {
 
 // 提交方法，通过 defineExpose 暴露给父组件
 const submit = async (): Promise<boolean> => {
-  if (!formRef.value) return false;
-  return new Promise(resolve => {
-    formRef.value.validate(async (valid: boolean) => {
-      if (valid) {
-        // 提交口径:树上已勾选节点 + 各自的所有祖先(handleCheck 已保证勾选即带祖先,
-        // 这里再收一次兜底历史数据/全选等路径)
-        syncPermissionIds();
-
-        const res: any = await assignPermission(formData.value);
-        if (isOk(res)) {
-          ElMessage.success(t("permission.roleAssignOk"));
-          resolve(true);
-        } else {
-          ElMessage.error(errText(res, t("common.opFail")));
-          resolve(false);
-        }
-      } else {
-        console.log("表单验证失败");
-        ElMessage.error(t("permission.rolePlPerms"));
-        resolve(false);
-      }
-    });
-  });
+	if (!formRef.value) return false;
+	if (!treeLoaded.value || !idsLoaded.value) {
+		ElMessage.error(t("permission.rolePlPerms"));
+		return false;
+	}
+	return new Promise(resolve => {
+		formRef.value.validate(async (valid: boolean) => {
+			if (!valid) {
+				ElMessage.error(t("permission.rolePlPerms"));
+				resolve(false);
+				return;
+			}
+			// 提交口径:树上已勾选节点 + 各自的所有祖先(handleCheck 已保证勾选即带祖先,
+			// 这里再收一次兜底历史数据/全选等路径)
+			syncPermissionIds();
+			try {
+				const res: any = await assignPermission(formData.value);
+				if (isOk(res)) {
+					ElMessage.success(t("permission.roleAssignOk"));
+					resolve(true);
+				} else {
+					ElMessage.error(errText(res, t("common.opFail")));
+					resolve(false);
+				}
+			} catch (error) {
+				ElMessage.error(errorMessage(error, t("common.opFail")));
+				resolve(false);
+			}
+		});
+	});
 };
 
 // 暴露 submit 方法给父组件调用
@@ -162,21 +178,31 @@ defineExpose({
   submit
 });
 
+const treeLoaded = ref(false);
+const idsLoaded = ref(false);
+let treePromise: Promise<void> | null = null;
+
 // 拉取角色已分配菜单并回显
 const fetchMenusID = async () => {
-  const res = await getMenusID(formData.value.role_id);
-  if (isOk(res)) {
-    const returnedIds = res.data || [];
-    // 补齐祖先:历史数据里可能只存了按钮/子页(旧联动逻辑的半选父级被丢弃),
-    // 显示与提交口径保持一致;缺父级会导致该角色看不到入口
-    const ids = collectAllNodeIds(returnedIds, permissionData.value);
-    formData.value.permission_ids = ids;
-
-    // 等待树组件渲染完成
-    await nextTick();
-
-    treeRef.value?.setCheckedKeys(ids, false);
-  }
+	idsLoaded.value = false;
+	if (!treeLoaded.value || !formData.value.role_id) return;
+	try {
+		const res = await getMenusID(formData.value.role_id);
+		if (!isOk(res)) {
+			ElMessage.error(errText(res, t("common.opFail")));
+			return;
+		}
+		const returnedIds = res.data || [];
+		// 补齐祖先:历史数据里可能只存了按钮/子页(旧联动逻辑的半选父级被丢弃),
+		// 显示与提交口径保持一致;缺父级会导致该角色看不到入口
+		const ids = collectAllNodeIds(returnedIds, permissionData.value);
+		formData.value.permission_ids = ids;
+		await nextTick();
+		treeRef.value?.setCheckedKeys(ids, false);
+		idsLoaded.value = true;
+	} catch (error) {
+		ElMessage.error(errorMessage(error, t("common.opFail")));
+	}
 };
 
 const permissionData = ref([]);
@@ -196,10 +222,28 @@ const localizeMenuTitles = (nodes: any[] = []): any[] =>
   }));
 
 const fetchPermissionData = async () => {
-  const res = await getMenuList();
-  if (isOk(res)) {
-    permissionData.value = localizeMenuTitles(res.data || []);
-  }
+	treeLoaded.value = false;
+	try {
+		const res = await getMenuList();
+		if (!isOk(res) || !Array.isArray(res.data)) {
+			ElMessage.error(errText(res, t("common.opFail")));
+			return;
+		}
+		permissionData.value = localizeMenuTitles(res.data);
+		treeLoaded.value = true;
+	} catch (error) {
+		ElMessage.error(errorMessage(error, t("common.opFail")));
+	}
+};
+
+const ensurePermissionData = () => {
+	if (treeLoaded.value) return Promise.resolve();
+	if (!treePromise) {
+		treePromise = fetchPermissionData().finally(() => {
+			treePromise = null;
+		});
+	}
+	return treePromise;
 };
 
 // 递归获取所有节点的key
@@ -250,34 +294,35 @@ const handleUncheckAll = () => {
   syncPermissionIds();
 };
 
+let mounted = false;
 watch(
-  () => props.rowData,
-  async rowData => {
-    if (rowData) {
-      formData.value = {
-        role_name: rowData.name,
-        role_id: rowData.id,
-        permission_ids: []
-      };
-      // 先清空之前的选中状态
-      if (treeRef.value) {
-        treeRef.value.setCheckedKeys([], false);
-      }
-      // 等待树数据加载完成后再获取权限ID
-      await nextTick();
-      await fetchMenusID();
-    }
-  },
-  { immediate: true }
+	() => props.rowData,
+	async rowData => {
+		if (!rowData) return;
+		formData.value = {
+			role_name: rowData.name,
+			role_id: rowData.id,
+			permission_ids: []
+		};
+		idsLoaded.value = false;
+		if (treeRef.value) {
+			treeRef.value.setCheckedKeys([], false);
+		}
+		if (!mounted) return;
+		await ensurePermissionData();
+		await nextTick();
+		await fetchMenusID();
+	},
+	{ immediate: true }
 );
 
 onMounted(async () => {
-  await fetchPermissionData();
-  // 如果已经有 rowData，等待树数据加载完成后再设置选中状态
-  if (props.rowData?.id) {
-    await nextTick();
-    await fetchMenusID();
-  }
+	mounted = true;
+	await ensurePermissionData();
+	await nextTick();
+	if (props.rowData?.id) {
+		await fetchMenusID();
+	}
 });
 </script>
 
@@ -316,7 +361,7 @@ onMounted(async () => {
           t("permission.roleUncheckAll")
         }}</el-button>
       </div>
-      <div class="tree-container">
+      <div class="tree-container" v-loading="!treeLoaded || !idsLoaded">
         <!-- check-strictly:关掉 el-tree 内置的双向联动，改由 handleCheck 实现单向联动——
              勾选节点会联动勾选其全部后代(勾大节点=一次给全)，取消节点只清自己与后代、
              父级与祖先保持勾选不动(取消下级权限不会连查看一起收回)。 -->

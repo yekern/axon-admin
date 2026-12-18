@@ -21,10 +21,11 @@ type MenuItem struct {
 
 // RouteMeta / RouteNode 对应前端 addAsyncRoutes 消费的动态路由结构。
 type RouteMeta struct {
-	Title    string `json:"title"`
-	Icon     string `json:"icon,omitempty"`
-	Rank     int    `json:"rank"`
-	ShowLink bool   `json:"showLink"`
+	Title     string            `json:"title"`
+	TitleI18n map[string]string `json:"titleI18n,omitempty"`
+	Icon      string            `json:"icon,omitempty"`
+	Rank      int               `json:"rank"`
+	ShowLink  bool              `json:"showLink"`
 }
 
 // RouteNode 是一个动态路由节点（目录无 component，叶子为页面）。

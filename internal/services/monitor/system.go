@@ -21,7 +21,7 @@ func collectSystem() SystemInfo {
 		Platform:   platformName(runtime.GOOS),
 		KernelArch: runtime.GOARCH,
 		CPUCores:   runtime.NumCPU(),
-		CPUPercent: nil,
+		CPUPercent: hostCPUPercent(),
 		Disks:      []DiskInfo{},
 		Container:  ContainerInfo{Detected: containerDetected()},
 	}

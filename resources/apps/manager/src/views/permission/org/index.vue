@@ -222,10 +222,14 @@ const openDeptDialog = (
       },
       ...props
     },
+    sureBtnLoading: true,
     contentRenderer: ({ options }) => h(DeptForm, options.props),
-    beforeSure: async done => {
-      if (submitHandler) (await submitHandler()) ? done() : done(false);
-      else done(false);
+    beforeSure: async (done, { closeLoading }) => {
+      if (submitHandler && (await submitHandler())) {
+        done();
+      } else {
+        closeLoading();
+      }
     },
     closeCallBack: ({ args }) => {
       if (args?.command === "sure") {
@@ -299,10 +303,14 @@ const openMemberDialog = (row?: any) => {
         submitHandler = h;
       }
     },
+    sureBtnLoading: true,
     contentRenderer: ({ options }) => h(MemberForm, options.props),
-    beforeSure: async done => {
-      if (submitHandler) (await submitHandler()) ? done() : done(false);
-      else done(false);
+    beforeSure: async (done, { closeLoading }) => {
+      if (submitHandler && (await submitHandler())) {
+        done();
+      } else {
+        closeLoading();
+      }
     },
     closeCallBack: ({ args }) => {
       if (args?.command === "sure") paginationRef.value?.refresh();

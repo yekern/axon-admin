@@ -64,7 +64,7 @@ func RegisterAdmin(r *router.Router, h AdminHandlers) {
 	auth.POST("/auth/trusted-devices/revoke", h.Auth.RevokeTrustedDevice).Name("admin.auth.trusted-devices.revoke")
 
 	// 菜单
-	auth.GET("/menu/list", h.Menu.MenuList).Perm("permission:menu:list").Name("admin.menu.list")
+	auth.GET("/menu/list", h.Menu.MenuList).Perm("permission:menu:list|permission:role:assignPermission|permission:user:assignPermission").Name("admin.menu.list")
 	auth.GET("/menu/detail", h.Menu.MenuDetail).Perm("permission:menu:list").Name("admin.menu.detail")
 	auth.POST("/menu/create", h.Menu.MenuCreate).Perm("permission:menu:add").Name("admin.menu.create")
 	auth.POST("/menu/update", h.Menu.MenuUpdate).Perm("permission:menu:edit").Name("admin.menu.update")
@@ -118,9 +118,9 @@ func RegisterAdmin(r *router.Router, h AdminHandlers) {
 
 	// 站点设置
 	auth.POST("/brand", h.Site.BrandSave).Perm("brand:save").Name("admin.brand.save")
-	auth.GET("/site/security", h.Site.SecurityGet).Name("admin.site.security.get")
+	auth.GET("/site/security", h.Site.SecurityGet).Perm("site:settings:list").Name("admin.site.security.get")
 	auth.POST("/site/security", h.Site.SecuritySave).Perm("site:security:save").Name("admin.site.security.save")
-	auth.GET("/site/storage", h.Site.StorageGet).Name("admin.site.storage.get")
+	auth.GET("/site/storage", h.Site.StorageGet).Perm("site:settings:list").Name("admin.site.storage.get")
 	auth.POST("/site/storage", h.Site.StorageSave).Perm("site:storage:save").Name("admin.site.storage.save")
 
 	// 客户端配置
@@ -131,8 +131,8 @@ func RegisterAdmin(r *router.Router, h AdminHandlers) {
 	auth.POST("/clientconfig/delete", h.ClientConfig.Remove).Perm("clientconfig:remove").Name("admin.clientconfig.delete")
 
 	// 附件/文件管理
-	auth.GET("/attachment/page", h.Attachment.Page).Name("admin.attachment.page")
-	auth.GET("/attachment/modules", h.Attachment.Modules).Name("admin.attachment.modules")
+	auth.GET("/attachment/page", h.Attachment.Page).Perm("attachment:list").Name("admin.attachment.page")
+	auth.GET("/attachment/modules", h.Attachment.Modules).Perm("attachment:list").Name("admin.attachment.modules")
 	auth.GET("/attachment/url", h.Attachment.Detail).Name("admin.attachment.url")
 	auth.GET("/attachment/upload-config", h.Attachment.UploadConfig).Name("admin.attachment.upload-config")
 	auth.POST("/attachment/upload", h.Attachment.Upload).Name("admin.attachment.upload")
@@ -167,7 +167,7 @@ func RegisterAdmin(r *router.Router, h AdminHandlers) {
 
 	// 审计日志
 	auth.GET("/audit/log/page", h.Audit.Page).Perm("audit:log:list|audit:login:list").Name("admin.audit.log.page")
-	auth.GET("/audit/log/modules", h.Audit.Modules).Perm("audit:log:list|audit:login:list").Name("admin.audit.log.modules")
+	auth.GET("/audit/log/modules", h.Audit.Modules).Perm("audit:log:list").Name("admin.audit.log.modules")
 	auth.GET("/audit/log/export", h.Audit.Export).Perm("audit:log:export").Name("admin.audit.log.export")
 	auth.GET("/audit/log/login/export", h.Audit.LoginExport).Perm("audit:login:export").Name("admin.audit.login.export")
 

@@ -7,8 +7,45 @@ import (
 	axonhttp "github.com/yekern/axon/http"
 
 	"axon-admin/internal/models"
+	"axon-admin/internal/services/rbac"
 	"axon-admin/internal/shared"
 )
+
+func hasAccessPermission(access *rbac.Access, code string) bool {
+	if access == nil || code == "" {
+		return false
+	}
+	if access.IsSuper {
+		return true
+	}
+	for _, p := range access.PermissionCodes {
+		if p == code {
+			return true
+		}
+	}
+	return false
+}
+
+// guardActorUserMutation 阻止非超管操作内置管理员或超级管理员账号。
+func (s *Service) guardActorUserMutation(ctx context.Context, access *rbac.Access, target *models.AdminUser) *axonhttp.Error {
+	if access == nil {
+		return shared.ErrUnauthorized
+	}
+	if access.IsSuper || target == nil {
+		return nil
+	}
+	if target.Username == models.AdminBuiltinUsername {
+		return shared.BadRequest("无权操作超级管理员账号")
+	}
+	super, err := s.isSuperAdminUser(ctx, target.ID)
+	if err != nil {
+		return shared.Internal(err)
+	}
+	if super {
+		return shared.BadRequest("无权操作超级管理员账号")
+	}
+	return nil
+}
 
 // guardSuperAdminUpdate 阻止改名/停用/去掉角色/删除最后一个超级管理员。
 func (s *Service) guardSuperAdminUpdate(ctx context.Context, existing models.AdminUser, normalized SaveInput) *axonhttp.Error {

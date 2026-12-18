@@ -6,6 +6,7 @@ import (
 	"image"
 	"image/jpeg"
 	"image/png"
+	"io"
 	"os"
 
 	_ "image/gif"
@@ -21,7 +22,10 @@ import (
 	"axon-admin/internal/services/sysconfig"
 )
 
-const previewMaxSide = 1280
+const (
+	previewMaxSide = 1280
+	maxImagePixels = int64(40_000_000)
+)
 
 // imageDimensions 读取图片宽高；非标准图片/不支持格式返回 0,0。
 func imageDimensions(path string) (int, int) {
@@ -48,6 +52,15 @@ func (s *Service) generateVariants(ctx context.Context, disk filesystem.Storage,
 	}
 	f, err := os.Open(tempPath)
 	if err != nil {
+		return "", ""
+	}
+	cfg, _, cfgErr := image.DecodeConfig(f)
+	if cfgErr != nil || int64(cfg.Width)*int64(cfg.Height) > maxImagePixels {
+		_ = f.Close()
+		return "", ""
+	}
+	if _, err := f.Seek(0, io.SeekStart); err != nil {
+		_ = f.Close()
 		return "", ""
 	}
 	img, _, err := image.Decode(f)

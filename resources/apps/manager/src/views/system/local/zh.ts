@@ -224,6 +224,9 @@ export default {
   siteSecTotp: "两步验证(2FA)",
   siteSecTotpHint:
     "管理员已开启 2FA 时,登录是否校验动态码;关闭后已开启者也不校验(应急逃生门,恢复后立即重新生效)",
+  siteSecRequire2fa: "强制绑定两步验证",
+  siteSecRequire2faHint:
+    "开启后未绑定 2FA 的账号登录时必须先完成扫码绑定并保存恢复码",
   siteSecRisk: "登录风控",
   siteSecRiskHint:
     "按账号失败、同 IP 失败、同 IP 换账号、异地登录等信号打分,决定是否要求验证码;关闭后退回「失败满 3 次才要码」",

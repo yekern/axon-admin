@@ -222,8 +222,16 @@ func (s *Service) sendWebhook(ctx context.Context, target, secretEnc string, row
 			req.Header.Set("X-Axon-Signature", "sha256="+hex.EncodeToString(mac.Sum(nil)))
 		}
 	}
-	client := &http.Client{Timeout: 8 * time.Second}
-	resp, err := client.Do(req)
+	if s == nil || s.app == nil || s.app.HTTPClient() == nil {
+		return errors.New("outbound http client unavailable")
+	}
+	client := s.app.HTTPClient().HTTPClient()
+	if client == nil {
+		return errors.New("outbound http client unavailable")
+	}
+	reqCtx, cancel := context.WithTimeout(ctx, 8*time.Second)
+	defer cancel()
+	resp, err := client.Do(req.WithContext(reqCtx))
 	if err != nil {
 		return err
 	}

@@ -1,4 +1,5 @@
 import {
+  type Router,
   type RouterHistory,
   type RouteRecordRaw,
   type RouteComponent,
@@ -196,37 +197,37 @@ function handleAsyncRoutes(routeList) {
   addPathMatch();
 }
 
-/** 初始化路由（`new Promise` 写法防止在异步请求中造成无限循环）*/
-function initRouter() {
-  if (getConfig()?.CachingAsyncRoutes) {
-    // 开启动态路由缓存本地localStorage
-    const key = "async-routes";
-    const asyncRouteList = storageLocal().getItem(key) as any;
-    if (asyncRouteList && asyncRouteList?.length > 0) {
-      return new Promise(resolve => {
-        handleAsyncRoutes(asyncRouteList);
-        useLocaleStoreHook().reapply();
-        resolve(router);
-      });
-    } else {
-      return new Promise(resolve => {
-        getAsyncRoutes().then(({ data }) => {
-          handleAsyncRoutes(cloneDeep(data));
-          storageLocal().setItem(key, data);
-          useLocaleStoreHook().reapply();
-          resolve(router);
-        });
-      });
+function fetchDynamicRoutes(): Promise<unknown[]> {
+  return getAsyncRoutes().then(res => {
+    if (!res || res.code !== 0 || !Array.isArray(res.data)) {
+      throw new Error(res?.message || "动态菜单加载失败");
     }
-  } else {
-    return new Promise(resolve => {
-      getAsyncRoutes().then(({ data }) => {
-        handleAsyncRoutes(cloneDeep(data));
-        useLocaleStoreHook().reapply();
-        resolve(router);
-      });
+    return res.data;
+  });
+}
+
+/** 初始化路由；失败时 reject，由调用方展示错误并回到登录页 */
+function initRouter(): Promise<Router> {
+  const key = "async-routes";
+  if (getConfig()?.CachingAsyncRoutes) {
+    const asyncRouteList = storageLocal().getItem(key) as unknown[];
+    if (Array.isArray(asyncRouteList) && asyncRouteList.length > 0) {
+      handleAsyncRoutes(asyncRouteList);
+      useLocaleStoreHook().reapply();
+      return Promise.resolve(router);
+    }
+    return fetchDynamicRoutes().then(asyncRouteList => {
+      handleAsyncRoutes(cloneDeep(asyncRouteList));
+      storageLocal().setItem(key, asyncRouteList);
+      useLocaleStoreHook().reapply();
+      return router;
     });
   }
+  return fetchDynamicRoutes().then(asyncRouteList => {
+    handleAsyncRoutes(cloneDeep(asyncRouteList));
+    useLocaleStoreHook().reapply();
+    return router;
+  });
 }
 
 /**

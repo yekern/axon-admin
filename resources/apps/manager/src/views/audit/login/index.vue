@@ -18,7 +18,6 @@ defineOptions({ name: "LoginLogPage" });
 const { t, te, locale } = useI18n();
 
 /** 登录日志 = 审计数据按登录路径过滤(module=auth + path 精确,成功/失败全量) */
-const LOGIN_PATH = "/admin/api/auth/login";
 
 /** 内网来源占位归属地（后端 iptools.LanProvince）；展示走词表 */
 const LAN_REGION = "局域网";
@@ -119,7 +118,7 @@ const { tableData, total, loading, paginationRef, fetchList, refreshToFirst } =
         page,
         page_size: pageSize,
         module: "auth",
-        path: LOGIN_PATH
+        login_only: true
       };
       if (query.username) params.username = query.username;
       if (query.success) params.success = query.success;

@@ -109,7 +109,8 @@ func (s *Service) ExtraPermissions(ctx context.Context, identity *support.Identi
 
 // GrantExtraPermissions 追加/续期临时按钮权限。
 func (s *Service) GrantExtraPermissions(ctx context.Context, identity *support.Identity, in ExtraGrantInput) *axonhttp.Error {
-	if _, aerr := s.access(ctx, identity); aerr != nil {
+	access, aerr := s.access(ctx, identity)
+	if aerr != nil {
 		return aerr
 	}
 	if in.UserID == 0 {
@@ -121,6 +122,9 @@ func (s *Service) GrantExtraPermissions(ctx context.Context, identity *support.I
 			return axonhttp.ErrNotFound
 		}
 		return shared.Internal(err)
+	}
+	if aerr := s.guardActorUserMutation(ctx, access, &target); aerr != nil {
+		return aerr
 	}
 	menuIDs := dedupeUint64(in.MenuIDs)
 	if len(menuIDs) == 0 {
@@ -151,6 +155,15 @@ func (s *Service) GrantExtraPermissions(ctx context.Context, identity *support.I
 		if menus[i].Type != models.AdminMenuTypeButton || menus[i].Status != models.AdminStatusEnabled {
 			return shared.BadRequest("只能授予启用的按钮权限")
 		}
+		if menus[i].Permission == "" {
+			return shared.BadRequest("按钮权限标识为空")
+		}
+		if !hasAccessPermission(access, menus[i].Permission) {
+			return shared.BadRequest("不能授予超出自身权限的临时权限")
+		}
+	}
+	if !access.IsSuper && in.UserID == currentUserID(identity) {
+		return shared.BadRequest("不能给当前账号授予临时权限")
 	}
 	creator := currentUserID(identity)
 	now := time.Now()
@@ -178,7 +191,8 @@ func (s *Service) GrantExtraPermissions(ctx context.Context, identity *support.I
 
 // RevokeExtraPermissions 收回临时权限并强制目标用户重新登录。
 func (s *Service) RevokeExtraPermissions(ctx context.Context, identity *support.Identity, userID uint64, menuIDs []uint64) *axonhttp.Error {
-	if _, aerr := s.access(ctx, identity); aerr != nil {
+	access, aerr := s.access(ctx, identity)
+	if aerr != nil {
 		return aerr
 	}
 	if userID == 0 {
@@ -190,6 +204,9 @@ func (s *Service) RevokeExtraPermissions(ctx context.Context, identity *support.
 			return axonhttp.ErrNotFound
 		}
 		return shared.Internal(err)
+	}
+	if aerr := s.guardActorUserMutation(ctx, access, &target); aerr != nil {
+		return aerr
 	}
 	ids := dedupeUint64(menuIDs)
 	if len(ids) == 0 {

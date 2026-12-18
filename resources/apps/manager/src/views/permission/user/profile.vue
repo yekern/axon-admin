@@ -103,7 +103,7 @@ const passwordRules = computed(() => ({
     },
     {
       min: 6,
-      max: 20,
+      max: 128,
       message: t("permission.userPasswordLenRule"),
       trigger: "blur"
     }

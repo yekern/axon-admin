@@ -5,6 +5,8 @@ import (
 	"bytes"
 	"io"
 	"net/http"
+	"path"
+	"strings"
 	"time"
 
 	"github.com/yekern/axon/router"
@@ -50,6 +52,10 @@ func serve(c *router.Context, rc io.ReadCloser, ct string, modTime time.Time, na
 	defer rc.Close()
 	c.Header("Content-Type", ct)
 	c.Header("X-Content-Type-Options", "nosniff")
+	c.Header("Content-Security-Policy", "default-src 'none'; sandbox")
+	if attachmentDispositionRequired(name, ct) {
+		c.Header("Content-Disposition", "attachment")
+	}
 	if public {
 		c.Header("Cache-Control", "public, max-age=3600")
 	} else {
@@ -64,4 +70,14 @@ func serve(c *router.Context, rc io.ReadCloser, ct string, modTime time.Time, na
 		return
 	}
 	http.ServeContent(c.Writer, c.Request, name, modTime, bytes.NewReader(data))
+}
+
+func attachmentDispositionRequired(name, ct string) bool {
+	ext := strings.ToLower(path.Ext(name))
+	switch ext {
+	case ".html", ".htm", ".shtml", ".shtm", ".xhtml", ".xht", ".mhtml", ".htc", ".xml", ".xsl", ".xslt", ".svg", ".svgz", ".js", ".mjs", ".cjs":
+		return true
+	}
+	lct := strings.ToLower(ct)
+	return strings.Contains(lct, "html") || strings.Contains(lct, "xml") || strings.Contains(lct, "svg") || strings.Contains(lct, "javascript")
 }

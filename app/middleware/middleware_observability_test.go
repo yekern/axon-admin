@@ -1,8 +1,38 @@
 package middleware
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestSanitizeAndUserAgent(t *testing.T) {
+	extra := map[string]any{
+		"api_v3_key":         "v3secret",
+		"image_service_key":  "imgkey",
+		"image_service_salt": "imgsalt",
+		"headers":            `{"Authorization":"Bearer abc","X-Test":"ok"}`,
+		"extra_json":         `{"alipay_public_key":"pub","gateway":"https://example.com"}`,
+		"config_key":         "storage.image_service_key",
+		"config_value":       "plain-secret",
+	}
+	cleanExtra := sanitizeValue(extra).(map[string]any)
+	for _, k := range []string{"api_v3_key", "image_service_key", "image_service_salt", "config_value"} {
+		if cleanExtra[k] != "***" {
+			t.Fatalf("%s not redacted: %#v", k, cleanExtra[k])
+		}
+	}
+	headers, _ := cleanExtra["headers"].(string)
+	if strings.Contains(headers, "Bearer abc") || !strings.Contains(headers, `"X-Test":"ok"`) {
+		t.Fatalf("headers not recursively sanitized: %s", headers)
+	}
+	extraJSON, _ := cleanExtra["extra_json"].(string)
+	if strings.Contains(extraJSON, `"pub"`) || !strings.Contains(extraJSON, "example.com") {
+		t.Fatalf("extra_json not recursively sanitized: %s", extraJSON)
+	}
+	q := sanitizeRawQuery("page=1&token=abc&api_v3_key=xyz")
+	if strings.Contains(q, "abc") || strings.Contains(q, "xyz") || !strings.Contains(q, "page=1") {
+		t.Fatalf("query not sanitized: %q", q)
+	}
 	in := map[string]any{
 		"username": "admin",
 		"password": "p@ss",

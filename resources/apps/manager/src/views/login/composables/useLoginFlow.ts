@@ -12,7 +12,7 @@ import { useUserStoreHook } from "@/store/modules/user";
 import { getCaptcha } from "@/api/user";
 import { router } from "@/router";
 import { initRouter, getTopMenu } from "@/router/utils";
-import { errText, isOk } from "@/utils/result";
+import { errText, errorMessage, isOk } from "@/utils/result";
 import { notifyLastLogin } from "../utils/lastLoginNotice";
 import type { LastLoginInfo, UserResult } from "@/api/user";
 import type { FormInstance } from "element-plus";
@@ -106,6 +106,11 @@ export function useLoginFlow(): LoginFlow {
       }
       captchaId.value = data.captcha_id;
       captchaImage.value = data.captcha_image;
+    } catch (error) {
+      message(
+        errorMessage(error, i18n.global.t("framework.login.failed")),
+        { type: "error" }
+      );
     } finally {
       captchaLoading.value = false;
     }
@@ -278,6 +283,12 @@ export function useLoginFlow(): LoginFlow {
           type: "error"
         });
       })
+      .catch(error => {
+        message(
+          errorMessage(error, i18n.global.t("framework.login.failed")),
+          { type: "error" }
+        );
+      })
       .finally(() => (loading.value = false));
   }
 
@@ -292,26 +303,34 @@ export function useLoginFlow(): LoginFlow {
     failCount.value = 0;
     // 登录提醒:报告上次登录的时间/IP/归属地(快照由后端在覆盖前取好,见 login-notice-design.md)
     notifyLastLogin(lastLogin);
-    return initRouter().then(() => {
-      disabled.value = true;
-      // 初始/重置密码:直接进个人中心改密;服务端只放行自助接口,避免用户到处点都 10003。
-      const target = mustChangePassword
-        ? "/permission/user/profile"
-        : getTopMenu(true).path;
-      router
-        .push(target)
-        .then(() => {
-          message(
-            i18n.global.t(
-              mustChangePassword
-                ? "framework.login.mustChangePassword"
-                : "framework.login.success"
-            ),
-            { type: mustChangePassword ? "warning" : "success" }
-          );
-        })
-        .finally(() => (disabled.value = false));
-    });
+    return initRouter()
+      .then(() => {
+        disabled.value = true;
+        // 初始/重置密码:直接进个人中心改密;服务端只放行自助接口,避免用户到处点都 10003。
+        const target = mustChangePassword
+          ? "/permission/user/profile"
+          : getTopMenu(true).path;
+        return router
+          .push(target)
+          .then(() => {
+            message(
+              i18n.global.t(
+                mustChangePassword
+                  ? "framework.login.mustChangePassword"
+                  : "framework.login.success"
+              ),
+              { type: mustChangePassword ? "warning" : "success" }
+            );
+          })
+          .finally(() => (disabled.value = false));
+      })
+      .catch(error => {
+        disabled.value = false;
+        message(
+          errorMessage(error, i18n.global.t("framework.login.failed")),
+          { type: "error" }
+        );
+      });
   }
 
   /** 密码步提交(图形码挑战态时携带 captcha_id/captcha_code) */
@@ -373,6 +392,12 @@ export function useLoginFlow(): LoginFlow {
               });
             }
           })
+          .catch(error => {
+            message(
+              errorMessage(error, i18n.global.t("framework.login.failed")),
+              { type: "error" }
+            );
+          })
           .finally(() => (loading.value = false));
       }
     });
@@ -420,6 +445,12 @@ export function useLoginFlow(): LoginFlow {
         message(errText(res, i18n.global.t("framework.login.failed")), {
           type: "error"
         });
+      })
+      .catch(error => {
+        message(
+          errorMessage(error, i18n.global.t("framework.login.failed")),
+          { type: "error" }
+        );
       })
       .finally(() => (loading.value = false));
   }

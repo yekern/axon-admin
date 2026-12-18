@@ -1,11 +1,11 @@
 import type { ApiEnvelopeFull } from "@/types/api";
 import { get, post } from "@/utils/request";
 
-type Result = ApiEnvelopeFull<Array<any>>;
+type Result = ApiEnvelopeFull<any>;
 
 type MenuDetailResult = ApiEnvelopeFull<{
-  id: number;
-  pid: number | null;
+  id: string;
+  pid: string | null;
   name: string;
   [key: string]: any;
 }>;

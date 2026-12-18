@@ -288,7 +288,7 @@ func (s *Service) normalize(ctx context.Context, in SaveInput) (SaveInput, *axon
 }
 
 func (s *Service) ensureKeyUnique(ctx context.Context, key string, excludeID uint64) *axonhttp.Error {
-	db := s.roles.DB().WithContext(ctx).Model(&models.AdminRole{}).Where("code = ?", key)
+	db := s.roles.DB().WithContext(ctx).Unscoped().Model(&models.AdminRole{}).Where("code = ?", key)
 	if excludeID != 0 {
 		db = db.Where("id <> ?", excludeID)
 	}

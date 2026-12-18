@@ -11,6 +11,8 @@ export interface SecuritySettings {
   captcha_enabled: boolean;
   /** 两步验证(2FA)总开关 */
   totp_enabled: boolean;
+  /** 未绑定 2FA 的账号登录时是否强制先绑定 */
+  require_2fa: boolean;
   /** 登录风控总开关 */
   risk_enabled: boolean;
   /** 要求验证码的分数阈值(1~1000) */

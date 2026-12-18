@@ -27,7 +27,7 @@ func (s *Service) UserInfo(ctx context.Context, identity *support.Identity) (*Us
 		ID:          strconv.FormatUint(u.ID, 10),
 		Username:    u.Username,
 		Nickname:    u.Nickname,
-		Avatar:      u.Avatar,
+		Avatar:      s.resolveAvatarURL(ctx, u.Avatar),
 		Email:       u.Email,
 		Mobile:      u.Mobile,
 		Roles:       roles,
@@ -50,7 +50,7 @@ func (s *Service) Profile(ctx context.Context, identity *support.Identity) (*Pro
 		ID:       strconv.FormatUint(u.ID, 10),
 		Username: u.Username,
 		Nickname: u.Nickname,
-		Avatar:   u.Avatar,
+		Avatar:   avatarRefForForm(u.Avatar),
 		Email:    u.Email,
 		Mobile:   u.Mobile,
 		Roles:    access.RoleCodes,
@@ -65,6 +65,7 @@ func (s *Service) UpdateProfile(ctx context.Context, identity *support.Identity,
 	if aerr != nil {
 		return aerr
 	}
+	avatar = normalizeAvatarRef(avatar)
 	err := s.users.DB().WithContext(ctx).Model(&models.AdminUser{}).Where("id = ?", access.User.ID).
 		Updates(map[string]any{
 			"avatar":   avatar,

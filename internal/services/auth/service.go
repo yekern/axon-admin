@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"strings"
 	"time"
 
 	"github.com/yekern/axon"
@@ -12,6 +13,7 @@ import (
 	"github.com/yekern/axon/support"
 
 	"axon-admin/internal/repositories"
+	attachmentsvc "axon-admin/internal/services/attachment"
 	"axon-admin/internal/services/sysconfig"
 )
 
@@ -27,17 +29,19 @@ const (
 
 // Service 负责管理后台登录、刷新、登出与个人资料等业务逻辑。
 type Service struct {
-	app   *axon.Application
-	users *repositories.AdminUserRepository
-	sys   *sysconfig.Service
+	app         *axon.Application
+	users       *repositories.AdminUserRepository
+	sys         *sysconfig.Service
+	attachments *attachmentsvc.Service
 }
 
 // NewService 构造 Service。
 func NewService(app *axon.Application) *Service {
 	return &Service{
-		app:   app,
-		users: repositories.NewAdminUserRepository(app),
-		sys:   sysconfig.NewService(app),
+		app:         app,
+		users:       repositories.NewAdminUserRepository(app),
+		sys:         sysconfig.NewService(app),
+		attachments: attachmentsvc.NewService(app),
 	}
 }
 
@@ -96,8 +100,16 @@ func newSessionNonce() (string, error) {
 	return hex.EncodeToString(buf), nil
 }
 
-func loginFailKey(username string) string { return "admin:login:fail:" + username }
-func loginLockKey(username string) string { return "admin:login:lock:" + username }
+func loginFailKey(username string) string {
+	return "admin:login:fail:" + canonicalLoginUsername(username)
+}
+func loginLockKey(username string) string {
+	return "admin:login:lock:" + canonicalLoginUsername(username)
+}
+
+func canonicalLoginUsername(username string) string {
+	return strings.ToLower(strings.TrimSpace(username))
+}
 
 func cacheInt(v any) int {
 	switch n := v.(type) {

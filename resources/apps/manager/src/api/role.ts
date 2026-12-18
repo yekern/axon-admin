@@ -3,7 +3,7 @@ import { get, post } from "@/utils/request";
 
 type Result = ApiEnvelopeFull<Array<any>>;
 
-export const getRoleList = (params?: { page?: number; pageSize?: number }) => {
+export const getRoleList = (params?: { page?: number; page_size?: number }) => {
   return get<Result>(`role/list`, params);
 };
 

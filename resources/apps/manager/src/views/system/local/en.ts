@@ -241,6 +241,9 @@ export default {
   siteSecTotp: "Two-factor auth (2FA)",
   siteSecTotpHint:
     "Whether to verify the authenticator code when 2FA is enabled for an admin. Disabling lets 2FA-enabled accounts sign in without a code (emergency escape hatch; re-enabling takes effect immediately).",
+  siteSecRequire2fa: "Require 2FA binding",
+  siteSecRequire2faHint:
+    "When enabled, users without 2FA must bind an authenticator and save recovery codes during sign-in.",
   siteSecRisk: "Sign-in risk control",
   siteSecRiskHint:
     'Scores account failures, per-IP failures, account switching from one IP, and unfamiliar regions to decide whether a captcha is required. Disabling falls back to the legacy "captcha after 3 failures" rule.',

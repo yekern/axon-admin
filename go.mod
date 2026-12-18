@@ -9,7 +9,7 @@ require (
 	github.com/redis/go-redis/v9 v9.24.1
 	github.com/robfig/cron/v3 v3.0.1
 	github.com/spf13/cobra v1.10.2
-	github.com/yekern/axon v0.2.8
+	github.com/yekern/axon v0.2.9
 	golang.org/x/image v0.23.0
 	gorm.io/gorm v1.31.2
 )

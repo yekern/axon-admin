@@ -6,6 +6,15 @@ import (
 	"time"
 )
 
+func TestCanonicalLoginUsername(t *testing.T) {
+	if got := canonicalLoginUsername("  AdMiN "); got != "admin" {
+		t.Fatalf("canonicalLoginUsername=%q", got)
+	}
+	if loginFailKey("Admin") != loginFailKey("admin") || loginLockKey("ADMIN") != loginLockKey("admin") {
+		t.Fatal("login cache keys must normalize username case")
+	}
+}
+
 func TestTOTPAndRecoveryHelpers(t *testing.T) {
 	secret, err := generateTOTPSecret()
 	if err != nil {

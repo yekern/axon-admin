@@ -217,6 +217,9 @@ router.beforeEach((to: ToRouteType, _from, next) => {
               query: to.query
             });
           }
+        }).catch(() => {
+          removeToken();
+          next({ path: "/login" });
         });
       }
       toCorrectRoute();

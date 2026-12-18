@@ -145,6 +145,7 @@ const securityLoadedAt = ref("");
 const securityForm = reactive<SecuritySettings>({
   captcha_enabled: true,
   totp_enabled: true,
+  require_2fa: false,
   risk_enabled: true,
   risk_captcha_score: 45,
   risk_geo_enabled: true,
@@ -180,6 +181,7 @@ const handleTabChange = (name: string | number) => {
 };
 
 const handleSecuritySave = async () => {
+  if (!securityLoaded.value) return;
   securitySaving.value = true;
   try {
     const res: any = await securitySettingsSave({ ...securityForm });
@@ -289,6 +291,7 @@ const removeType = (value: string) => {
 };
 
 const handleStorageSave = async () => {
+  if (!storageLoaded.value) return;
   // 输入框里尚未回车的扩展名也算本次修改
   addTypes();
   storageSaving.value = true;
@@ -542,6 +545,16 @@ onMounted(() => load());
               />
               <p class="field-hint">{{ t("system.siteSecTotpHint") }}</p>
             </el-form-item>
+            <el-form-item
+              :label="t('system.siteSecRequire2fa')"
+              class="form-item"
+            >
+              <el-switch
+                v-model="securityForm.require_2fa"
+                :disabled="!canSaveSecurity || !securityForm.totp_enabled"
+              />
+              <p class="field-hint">{{ t("system.siteSecRequire2faHint") }}</p>
+            </el-form-item>
 
             <el-form-item :label="t('system.siteSecRisk')" class="form-item">
               <el-switch
@@ -637,6 +650,7 @@ onMounted(() => load());
                 v-auth="'site:security:save'"
                 type="primary"
                 :loading="securitySaving"
+                :disabled="!canSaveSecurity || !securityLoaded"
                 @click="handleSecuritySave"
               >
                 {{ t("system.siteSecSaveBtn") }}
@@ -914,6 +928,7 @@ onMounted(() => load());
                 v-auth="'site:storage:save'"
                 type="primary"
                 :loading="storageSaving"
+                :disabled="!canSaveStorage || !storageLoaded"
                 @click="handleStorageSave"
               >
                 {{ t("system.siteStorageSaveBtn") }}

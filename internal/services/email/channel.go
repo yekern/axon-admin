@@ -46,6 +46,9 @@ func (s *Service) ChannelCreate(ctx context.Context, identity *support.Identity,
 	if aerr := s.ensureChannelNameUnique(ctx, row.Name, 0); aerr != nil {
 		return nil, aerr
 	}
+	if row.IsDefault == models.AdminStatusEnabled && row.Status != models.AdminStatusEnabled {
+		return nil, shared.BadRequest("已停用渠道不能设为默认渠道")
+	}
 	row.Password = ""
 	if in.Provider != "mock" {
 		plain := in.Password

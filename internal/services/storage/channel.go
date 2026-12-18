@@ -32,6 +32,9 @@ func (s *Service) Create(ctx context.Context, identity *support.Identity, in Sav
 	if aerr := s.ensureNameUnique(ctx, normalized.Name, 0); aerr != nil {
 		return nil, aerr
 	}
+	if normalized.IsDefault == "Y" && normalized.Status != "Y" {
+		return nil, shared.BadRequest("已停用渠道不能设为默认渠道")
+	}
 	enc, err := s.encryptSecret(secretPlain)
 	if err != nil {
 		return nil, shared.Internal(err)

@@ -36,11 +36,13 @@ const load = async (silent = false) => {
       lastRefresh.value = new Date().toLocaleTimeString("zh-CN", {
         hour12: false
       });
-    } else {
+    } else if (!silent) {
       ElMessage.error(errText(res, t("monitor.infoLoadFail")));
     }
   } catch (error) {
-    ElMessage.error(errorMessage(error, t("monitor.infoLoadFail")));
+    if (!silent) {
+      ElMessage.error(errorMessage(error, t("monitor.infoLoadFail")));
+    }
   } finally {
     loading.value = false;
   }

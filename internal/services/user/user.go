@@ -20,7 +20,8 @@ import (
 
 // Create 新增用户。
 func (s *Service) Create(ctx context.Context, identity *support.Identity, in SaveInput) (*response.IDResult, *axonhttp.Error) {
-	if _, aerr := s.access(ctx, identity); aerr != nil {
+	access, aerr := s.access(ctx, identity)
+	if aerr != nil {
 		return nil, aerr
 	}
 	normalized, aerr := normalizeInput(in, true)
@@ -38,6 +39,13 @@ func (s *Service) Create(ctx context.Context, identity *support.Identity, in Sav
 	}
 	if aerr := s.validateRefs(ctx, normalized); aerr != nil {
 		return nil, aerr
+	}
+	if !access.IsSuper {
+		if isSuper, err := s.rolesContainSuper(ctx, normalized.RoleIDs); err != nil {
+			return nil, shared.Internal(err)
+		} else if isSuper {
+			return nil, shared.BadRequest("仅超级管理员可授予超级管理员角色")
+		}
 	}
 	hash, err := crypt.HashPassword(normalized.Password)
 	if err != nil {
@@ -66,7 +74,8 @@ func (s *Service) Create(ctx context.Context, identity *support.Identity, in Sav
 
 // Update 编辑用户。
 func (s *Service) Update(ctx context.Context, identity *support.Identity, in SaveInput) (*response.IDResult, *axonhttp.Error) {
-	if _, aerr := s.access(ctx, identity); aerr != nil {
+	access, aerr := s.access(ctx, identity)
+	if aerr != nil {
 		return nil, aerr
 	}
 	if in.ID == 0 {
@@ -100,6 +109,16 @@ func (s *Service) Update(ctx context.Context, identity *support.Identity, in Sav
 	}
 	if aerr := s.validateRefs(ctx, normalized); aerr != nil {
 		return nil, aerr
+	}
+	if aerr := s.guardActorUserMutation(ctx, access, &existing); aerr != nil {
+		return nil, aerr
+	}
+	if !access.IsSuper {
+		if isSuper, err := s.rolesContainSuper(ctx, normalized.RoleIDs); err != nil {
+			return nil, shared.Internal(err)
+		} else if isSuper {
+			return nil, shared.BadRequest("仅超级管理员可授予超级管理员角色")
+		}
 	}
 	if aerr := s.guardSuperAdminUpdate(ctx, existing, normalized); aerr != nil {
 		return nil, aerr
@@ -152,7 +171,8 @@ func (s *Service) Update(ctx context.Context, identity *support.Identity, in Sav
 
 // Delete 删除用户（内置管理员/当前登录账号拒绝，同时清理关联）。
 func (s *Service) Delete(ctx context.Context, identity *support.Identity, rawID string) *axonhttp.Error {
-	if _, aerr := s.access(ctx, identity); aerr != nil {
+	access, aerr := s.access(ctx, identity)
+	if aerr != nil {
 		return aerr
 	}
 	id, aerr := parseUserID(rawID)
@@ -165,6 +185,9 @@ func (s *Service) Delete(ctx context.Context, identity *support.Identity, rawID 
 			return axonhttp.ErrNotFound
 		}
 		return shared.Internal(err)
+	}
+	if aerr := s.guardActorUserMutation(ctx, access, &existing); aerr != nil {
+		return aerr
 	}
 	if existing.Username == models.AdminBuiltinUsername {
 		return shared.BadRequest("不能删除内置管理员账号")
@@ -216,7 +239,8 @@ func (s *Service) Delete(ctx context.Context, identity *support.Identity, rawID 
 
 // Kick 强制下线：吊销目标用户全部会话并清除在线标记。
 func (s *Service) Kick(ctx context.Context, identity *support.Identity, rawID string) *axonhttp.Error {
-	if _, aerr := s.access(ctx, identity); aerr != nil {
+	access, aerr := s.access(ctx, identity)
+	if aerr != nil {
 		return aerr
 	}
 	id, aerr := parseUserID(rawID)
@@ -229,6 +253,9 @@ func (s *Service) Kick(ctx context.Context, identity *support.Identity, rawID st
 			return axonhttp.ErrNotFound
 		}
 		return shared.Internal(err)
+	}
+	if aerr := s.guardActorUserMutation(ctx, access, &existing); aerr != nil {
+		return aerr
 	}
 	s.revokeSessions(ctx, strconv.FormatUint(id, 10))
 	s.invalidatePermissions(ctx)
@@ -237,7 +264,8 @@ func (s *Service) Kick(ctx context.Context, identity *support.Identity, rawID st
 
 // Reset2FA 重置用户两步验证：删除 TOTP 绑定与恢复码，并强制下线。
 func (s *Service) Reset2FA(ctx context.Context, identity *support.Identity, rawID string) *axonhttp.Error {
-	if _, aerr := s.access(ctx, identity); aerr != nil {
+	access, aerr := s.access(ctx, identity)
+	if aerr != nil {
 		return aerr
 	}
 	id, aerr := parseUserID(rawID)
@@ -250,6 +278,9 @@ func (s *Service) Reset2FA(ctx context.Context, identity *support.Identity, rawI
 			return axonhttp.ErrNotFound
 		}
 		return shared.Internal(err)
+	}
+	if aerr := s.guardActorUserMutation(ctx, access, &existing); aerr != nil {
+		return aerr
 	}
 	if err := s.users.DB().WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if err := tx.Where("user_id = ?", id).Delete(&models.AdminUserTotp{}).Error; err != nil {

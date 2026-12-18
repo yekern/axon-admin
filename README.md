@@ -82,6 +82,9 @@ go test ./...
 ```
 
 涉及路由/HTTP 时运行 `go run . routes:list`，必要时 `go run . serve` 后验证 `/healthz`、`/readyz`；改动迁移时在干净库上验证 `go run . migrate`。
+前端改动需运行 `pnpm -F manager typecheck && pnpm -F manager build`；E2E 用例见 `resources/apps/manager/e2e/`，在服务已启动并托管 `public/manager` 后运行 `pnpm -F manager e2e`（可用 `E2E_BASE_URL` 覆盖地址，默认 `http://127.0.0.1:28080`）。
+
+打包使用框架 CLI：`axon build` 默认以 `CGO_ENABLED=0` 构建当前平台并输出到 `dist/axon-admin`；交叉编译用 `axon build --targets linux/amd64,darwin/arm64`；需要 SQLite/CGO 时加 `--cgo`；版本注入用 `axon build --version 1.2.3`（`main.version`）。
 
 项目文档（前端接口分析、功能需求/设计/验收）见 [`docs/README.md`](docs/README.md)；管理后台对接的当前切片与后续计划见 [`docs/product/admin-backend-integration.md`](docs/product/admin-backend-integration.md)。
 

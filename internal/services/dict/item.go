@@ -213,7 +213,7 @@ func cleanI18n(in map[string]string) (map[string]string, *axonhttp.Error) {
 }
 
 func (s *Service) ensureItemValueUnique(ctx context.Context, dictType, itemValue string, excludeID uint64) *axonhttp.Error {
-	db := s.items.DB().WithContext(ctx).Model(&models.SysDictItem{}).Where("dict_type = ? AND item_value = ?", dictType, itemValue)
+	db := s.items.DB().WithContext(ctx).Unscoped().Model(&models.SysDictItem{}).Where("dict_type = ? AND item_value = ?", dictType, itemValue)
 	if excludeID != 0 {
 		db = db.Where("id <> ?", excludeID)
 	}

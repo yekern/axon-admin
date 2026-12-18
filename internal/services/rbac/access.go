@@ -99,8 +99,10 @@ func LoadAccess(ctx context.Context, db *gorm.DB, userID uint64) (*Access, error
 	var perms []string
 	if err := db.WithContext(ctx).Table("admin_menu").
 		Joins("JOIN admin_role_menu ON admin_role_menu.menu_id = admin_menu.id").
+		Joins("JOIN admin_role ON admin_role.id = admin_role_menu.role_id").
 		Joins("JOIN admin_user_role ON admin_user_role.role_id = admin_role_menu.role_id").
 		Where("admin_user_role.user_id = ? AND admin_menu.status = ? AND admin_menu.deleted_at IS NULL AND admin_menu.permission <> ''", userID, models.AdminStatusEnabled).
+		Where("admin_role.status = ? AND admin_role.deleted_at IS NULL", models.AdminStatusEnabled).
 		Distinct("admin_menu.permission").
 		Pluck("admin_menu.permission", &perms).Error; err != nil {
 		return nil, err

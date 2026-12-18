@@ -111,10 +111,14 @@ const openForm = (row?: any) => {
         submitHandler = h;
       }
     },
+    sureBtnLoading: true,
     contentRenderer: ({ options }) => h(PostForm, options.props),
-    beforeSure: async done => {
-      if (submitHandler) (await submitHandler()) ? done() : done(false);
-      else done(false);
+    beforeSure: async (done, { closeLoading }) => {
+      if (submitHandler && (await submitHandler())) {
+        done();
+      } else {
+        closeLoading();
+      }
     },
     closeCallBack: ({ args }) => {
       if (args?.command === "sure") paginationRef.value?.refresh();

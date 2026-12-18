@@ -112,7 +112,7 @@ func (s *Service) appendTrend(now time.Time, rt RuntimeInfo, traffic observabili
 	sec := now.Unix()
 	if len(s.trend) == 0 || sec-s.trend[len(s.trend)-1].At >= 10 {
 		s.trend = append(s.trend, TrendPoint{
-			At: sec, HeapMb: rt.HeapMb, Goroutines: rt.Goroutines, ProcessCPUPercent: nil,
+			At: sec, HeapMb: rt.HeapMb, Goroutines: rt.Goroutines, ProcessCPUPercent: rt.ProcessCPUPercent,
 			QPS: traffic.QPS, MemUsedPercent: sys.MemUsedPercent,
 		})
 		if len(s.trend) > 60 {

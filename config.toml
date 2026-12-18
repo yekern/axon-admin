@@ -79,8 +79,8 @@ refresh_ttl = "720h"
 
 [log]
 level = "info"                   # debug | info | warn | error
-# format = "console"             # unset to follow env preset: console (local/dev) / json (production)
-# output = "stdout"              # unset to follow env preset: stdout (local/dev) / file (production)
+format = "json"                  # console | json(监控->系统日志 按 JSON 行解析)
+output = "both"                  # stdout | stderr | file | both(终端 + storage/logs 文件,监控页读取)
 gorm_level = "warn"              # silent | error | warn | info
 slow_sql = 200                   # ms
 

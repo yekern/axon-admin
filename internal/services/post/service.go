@@ -200,7 +200,7 @@ func normalizeSaveInput(in SaveInput) (SaveInput, *axonhttp.Error) {
 }
 
 func (s *Service) ensureCodeUnique(ctx context.Context, code string, excludeID uint64) *axonhttp.Error {
-	db := s.posts.DB().WithContext(ctx).Model(&models.AdminPost{}).Where("code = ?", code)
+	db := s.posts.DB().WithContext(ctx).Unscoped().Model(&models.AdminPost{}).Where("code = ?", code)
 	if excludeID != 0 {
 		db = db.Where("id <> ?", excludeID)
 	}

@@ -241,6 +241,9 @@ export default {
   siteSecTotp: "2단계 인증(2FA)",
   siteSecTotpHint:
     "관리자가 2FA를 켠 경우 로그인 시 동적 코드를 확인할지 여부입니다. 끄면 2FA 사용자도 코드 없이 로그인합니다(비상 우회; 다시 켜면 즉시 적용).",
+  siteSecRequire2fa: "2단계 인증 바인딩 강제",
+  siteSecRequire2faHint:
+    "사용 설정 시 2FA가 없는 계정은 로그인 중 인증 앱을 바인딩하고 복구 코드를 저장해야 합니다.",
   siteSecRisk: "로그인 위험 감지",
   siteSecRiskHint:
     "계정 실패, 동일 IP 실패, 동일 IP 계정 전환, 낯선 지역 등의 신호를 점수화해 인증코드 필요 여부를 결정합니다. 끄면 기존 '3회 실패 후 인증코드' 규칙으로 돌아갑니다.",

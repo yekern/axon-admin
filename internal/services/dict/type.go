@@ -185,7 +185,7 @@ func normalizeTypeInput(in TypeInput) (TypeInput, *axonhttp.Error) {
 }
 
 func (s *Service) ensureTypeKeyUnique(ctx context.Context, typeKey string, excludeID uint64) *axonhttp.Error {
-	db := s.types.DB().WithContext(ctx).Model(&models.SysDictType{}).Where("type_key = ?", typeKey)
+	db := s.types.DB().WithContext(ctx).Unscoped().Model(&models.SysDictType{}).Where("type_key = ?", typeKey)
 	if excludeID != 0 {
 		db = db.Where("id <> ?", excludeID)
 	}

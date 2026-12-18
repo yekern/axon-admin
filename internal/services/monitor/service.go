@@ -25,6 +25,7 @@ type Service struct {
 
 // NewService 构造 Service。
 func NewService(app *axon.Application) *Service {
+	primeCPUSamplers()
 	return &Service{
 		app:       app,
 		users:     repositories.NewAdminUserRepository(app),

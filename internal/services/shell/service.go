@@ -75,6 +75,7 @@ type Service struct {
 	users       *repositories.AdminUserRepository
 	attachments *repositories.SysAttachmentRepository
 	audit       *repositories.AdminAuditLogRepository
+	cronTasks   *repositories.AdminCronTaskRepository
 }
 
 // NewService 构造 Service。
@@ -84,6 +85,7 @@ func NewService(app *axon.Application) *Service {
 		users:       repositories.NewAdminUserRepository(app),
 		attachments: repositories.NewSysAttachmentRepository(app),
 		audit:       repositories.NewAdminAuditLogRepository(app),
+		cronTasks:   repositories.NewAdminCronTaskRepository(app),
 	}
 }
 
@@ -98,47 +100,27 @@ func (s *Service) Overview(ctx context.Context, identity *support.Identity) (*Ov
 	}
 	now := time.Now()
 	todayStart := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
-	yesterdayStart := todayStart.AddDate(0, 0, -1)
 	startDay := todayStart.AddDate(0, 0, -13)
-	dayKey := func(t time.Time) string { return t.In(now.Location()).Format("2006-01-02") }
 
 	var users []models.AdminUser
 	if err := s.users.Find(ctx, &users, "created_at >= ?", startDay); err != nil {
 		return nil, shared.Internal(err)
 	}
-	counts := make(map[string]int64)
-	for i := range users {
-		counts[dayKey(users[i].CreatedAt)]++
-	}
-
 	var logs []models.AdminAuditLog
 	if err := s.audit.DB().WithContext(ctx).Where("created_at >= ?", startDay).Find(&logs).Error; err != nil {
 		return nil, shared.Internal(err)
 	}
-	logCounts := make(map[string]int64)
-	failCounts := make(map[string]int64)
-	todayAudit, yesterdayAudit, todayFailed := int64(0), int64(0), int64(0)
-	for i := range logs {
-		k := dayKey(logs[i].CreatedAt)
-		logCounts[k]++
-		if logs[i].Success == "N" {
-			failCounts[k]++
-			if k == dayKey(todayStart) {
-				todayFailed++
-			}
+	series := buildDashboardSeries(now, users, logs)
+	var jobs JobStat
+	if s.cronTasks != nil && s.cronTasks.DB() != nil {
+		db := s.cronTasks.DB().WithContext(ctx).Model(&models.AdminCronTask{})
+		if err := db.Where("status = ?", models.AdminStatusEnabled).Count(&jobs.Enabled).Error; err != nil {
+			return nil, shared.Internal(err)
 		}
-	}
-	todayAudit, yesterdayAudit = logCounts[dayKey(todayStart)], logCounts[dayKey(yesterdayStart)]
-
-	trend := make([]TrendPoint, 0, 14)
-	logTrend := make([]TrendPoint, 0, 14)
-	failTrend := make([]TrendPoint, 0, 14)
-	for i := range 14 {
-		day := startDay.AddDate(0, 0, i)
-		label := day.Format("01-02")
-		trend = append(trend, TrendPoint{Date: label, Cnt: counts[dayKey(day)]})
-		logTrend = append(logTrend, TrendPoint{Date: label, Cnt: logCounts[dayKey(day)]})
-		failTrend = append(failTrend, TrendPoint{Date: label, Cnt: failCounts[dayKey(day)]})
+		if err := s.cronTasks.DB().WithContext(ctx).Model(&models.AdminCronTask{}).
+			Where("last_result = ?", "fail").Count(&jobs.Failed).Error; err != nil {
+			return nil, shared.Internal(err)
+		}
 	}
 
 	attachTotal, err := s.attachments.Count(ctx)
@@ -164,14 +146,71 @@ func (s *Service) Overview(ctx context.Context, identity *support.Identity) (*Ov
 	return &Overview{
 		Users: UserStat{
 			Total:     total,
-			Today:     counts[dayKey(todayStart)],
-			Yesterday: counts[dayKey(yesterdayStart)],
+			Today:     series.usersToday,
+			Yesterday: series.usersYesterday,
 		},
+		Jobs:        jobs,
 		Attachments: AttachStat{Total: attachTotal, TotalSize: attachSize},
-		Audit:       AuditStat{Today: todayAudit, Yesterday: yesterdayAudit, Failed: todayFailed},
-		Trend:       trend,
-		LogTrend:    logTrend,
-		FailTrend:   failTrend,
+		Audit:       AuditStat{Today: series.auditToday, Yesterday: series.auditYesterday, Failed: series.todayFailed},
+		Trend:       series.userTrend,
+		LogTrend:    series.logTrend,
+		FailTrend:   series.failTrend,
 		LatestLogs:  latestLogs,
 	}, nil
+}
+
+type dashboardSeries struct {
+	usersToday, usersYesterday int64
+	auditToday, auditYesterday int64
+	todayFailed                int64
+	userTrend                  []TrendPoint
+	logTrend                   []TrendPoint
+	failTrend                  []TrendPoint
+}
+
+func buildDashboardSeries(now time.Time, users []models.AdminUser, logs []models.AdminAuditLog) dashboardSeries {
+	loc := now.Location()
+	todayStart := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, loc)
+	yesterdayStart := todayStart.AddDate(0, 0, -1)
+	startDay := todayStart.AddDate(0, 0, -13)
+	dayKey := func(t time.Time) string { return t.In(loc).Format("2006-01-02") }
+	todayKey := dayKey(todayStart)
+
+	userCounts := make(map[string]int64)
+	for i := range users {
+		userCounts[dayKey(users[i].CreatedAt)]++
+	}
+	logCounts := make(map[string]int64)
+	failCounts := make(map[string]int64)
+	var todayFailed int64
+	for i := range logs {
+		k := dayKey(logs[i].CreatedAt)
+		logCounts[k]++
+		if logs[i].Success == "N" {
+			failCounts[k]++
+			if k == todayKey {
+				todayFailed++
+			}
+		}
+	}
+	userTrend := make([]TrendPoint, 0, 14)
+	logTrend := make([]TrendPoint, 0, 14)
+	failTrend := make([]TrendPoint, 0, 14)
+	for i := range 14 {
+		day := startDay.AddDate(0, 0, i)
+		label := day.Format("01-02")
+		userTrend = append(userTrend, TrendPoint{Date: label, Cnt: userCounts[dayKey(day)]})
+		logTrend = append(logTrend, TrendPoint{Date: label, Cnt: logCounts[dayKey(day)]})
+		failTrend = append(failTrend, TrendPoint{Date: label, Cnt: failCounts[dayKey(day)]})
+	}
+	return dashboardSeries{
+		usersToday:     userCounts[todayKey],
+		usersYesterday: userCounts[dayKey(yesterdayStart)],
+		auditToday:     logCounts[todayKey],
+		auditYesterday: logCounts[dayKey(yesterdayStart)],
+		todayFailed:    todayFailed,
+		userTrend:      userTrend,
+		logTrend:       logTrend,
+		failTrend:      failTrend,
+	}
 }

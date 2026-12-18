@@ -92,22 +92,42 @@ func xmlEscape(s string) string {
 	return b.String()
 }
 
+const (
+	maxXlsxEntries    = 512
+	maxXlsxEntryBytes = int64(16 << 20)
+	maxXlsxTotalBytes = int64(64 << 20)
+)
+
 // ReadFirstSheet parses the first worksheet of an xlsx file into rows.
 func ReadFirstSheet(data []byte) ([][]string, error) {
 	zr, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
 	if err != nil {
 		return nil, fmt.Errorf("xlsx: open: %w", err)
 	}
+	if len(zr.File) > maxXlsxEntries {
+		return nil, fmt.Errorf("xlsx: too many archive entries")
+	}
 	files := make(map[string][]byte, len(zr.File))
+	var totalBytes int64
 	for _, f := range zr.File {
+		if f.FileInfo().IsDir() {
+			continue
+		}
 		rc, err := f.Open()
 		if err != nil {
 			return nil, fmt.Errorf("xlsx: open %s: %w", f.Name, err)
 		}
-		body, rerr := io.ReadAll(io.LimitReader(rc, 16<<20))
+		body, rerr := io.ReadAll(io.LimitReader(rc, maxXlsxEntryBytes+1))
 		_ = rc.Close()
 		if rerr != nil {
 			return nil, fmt.Errorf("xlsx: read %s: %w", f.Name, rerr)
+		}
+		if int64(len(body)) > maxXlsxEntryBytes {
+			return nil, fmt.Errorf("xlsx: entry too large: %s", f.Name)
+		}
+		totalBytes += int64(len(body))
+		if totalBytes > maxXlsxTotalBytes {
+			return nil, fmt.Errorf("xlsx: archive too large")
 		}
 		files[f.Name] = body
 	}

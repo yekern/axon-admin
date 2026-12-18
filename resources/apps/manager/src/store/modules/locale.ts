@@ -33,7 +33,7 @@ function rewriteMetaTitle(meta: MetaLike | undefined, locale: Locale): void {
   }
   const map = meta.titleI18n as Record<string, unknown> | undefined;
   if (map && typeof map === "object") {
-    const next = map[locale] ?? map.en ?? map.zh;
+    const next = map[locale] ?? map.zh ?? map.en;
     if (typeof next === "string" && next !== meta.title) meta.title = next;
   }
 }

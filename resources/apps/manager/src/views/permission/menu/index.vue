@@ -124,10 +124,14 @@ const openEditDialog = (row?: any) => {
         submitHandler = h;
       }
     },
+    sureBtnLoading: true,
     contentRenderer: ({ options }) => h(MenuEdit, options.props),
-    beforeSure: async done => {
-      if (submitHandler) (await submitHandler()) && done();
-      else done();
+    beforeSure: async (done, { closeLoading }) => {
+      if (submitHandler && (await submitHandler())) {
+        done();
+      } else {
+        closeLoading();
+      }
     },
     closeCallBack: ({ args }) => {
       if (args?.command === "sure") fetchMenuList();

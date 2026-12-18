@@ -70,9 +70,43 @@ func NewService(app *axon.Application) *Service {
 	}
 }
 
+func (s *Service) loadAccess(ctx context.Context, identity *support.Identity) (*rbac.Access, *axonhttp.Error) {
+	return rbac.AccessFor(ctx, s.users.DB(), s.app.Cache(), identity)
+}
+
 func (s *Service) access(ctx context.Context, identity *support.Identity) *axonhttp.Error {
-	_, aerr := rbac.AccessFor(ctx, s.users.DB(), s.app.Cache(), identity)
+	_, aerr := s.loadAccess(ctx, identity)
 	return aerr
+}
+
+func accessHasPermission(access *rbac.Access, code string) bool {
+	if access == nil {
+		return false
+	}
+	if access.IsSuper {
+		return true
+	}
+	for _, p := range access.PermissionCodes {
+		if p == code {
+			return true
+		}
+	}
+	return false
+}
+
+func configKeyDomainPermission(key string) string {
+	switch {
+	case strings.HasPrefix(key, "security."):
+		return "site:security:save"
+	case strings.HasPrefix(key, "storage."):
+		return "site:storage:save"
+	case strings.HasPrefix(key, "brand."):
+		return "brand:save"
+	case strings.HasPrefix(key, "notify."):
+		return "notify:alert:save"
+	default:
+		return ""
+	}
 }
 
 // List 返回已下发(client_visible=Y)的客户端配置。
@@ -175,7 +209,8 @@ func (s *Service) Remove(ctx context.Context, identity *support.Identity, config
 
 // Save 新增或更新客户端配置（按 config_key 幂等）。
 func (s *Service) Save(ctx context.Context, identity *support.Identity, in SaveInput) *axonhttp.Error {
-	if aerr := s.access(ctx, identity); aerr != nil {
+	access, aerr := s.loadAccess(ctx, identity)
+	if aerr != nil {
 		return aerr
 	}
 	in.ConfigKey = strings.TrimSpace(in.ConfigKey)
@@ -207,6 +242,9 @@ func (s *Service) Save(ctx context.Context, identity *support.Identity, in SaveI
 	in.ConfigValue = value
 	if in.ClientVisible == "Y" && sysconfig.IsSensitiveKey(in.ConfigKey) {
 		return shared.BadRequest("敏感配置键不允许下发到客户端")
+	}
+	if perm := configKeyDomainPermission(in.ConfigKey); perm != "" && !accessHasPermission(access, perm) {
+		return shared.BadRequest("无权修改该配置项所属模块")
 	}
 	existing, err := s.cfg.FindByKey(ctx, in.ConfigKey)
 	if err != nil {

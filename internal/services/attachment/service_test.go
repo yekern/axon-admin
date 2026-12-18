@@ -66,6 +66,11 @@ func TestValidatePolicyMetaAndContent(t *testing.T) {
 	if err := validateContent(".pdf", []byte("%PDF-1.7")); err != nil {
 		t.Fatalf("valid pdf rejected: %+v", err)
 	}
+	for _, name := range []string{"x.xht", "x.mhtml", "x.xml", "x.svg"} {
+		if _, _, err := validatePolicyMeta(noAllow, name, 10); err == nil || err.Code != ErrTypeNotAllowed.Code {
+			t.Fatalf("dangerous ext %q should be rejected: %+v", name, err)
+		}
+	}
 }
 
 func TestScaledSize(t *testing.T) {

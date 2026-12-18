@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"sort"
 	"strings"
 	"time"
 
@@ -114,7 +115,7 @@ func (w *captureWriter) WriteString(s string) (int, error) {
 
 func snapshotRequest(c *router.Context) (string, string) {
 	r := c.Request
-	query := r.URL.RawQuery
+	query := sanitizeRawQuery(r.URL.RawQuery)
 	contentType := strings.ToLower(r.Header.Get("Content-Type"))
 	bodyText := ""
 	loginUsername := ""
@@ -141,7 +142,17 @@ func snapshotRequest(c *router.Context) (string, string) {
 						}
 					}
 				}
-				if raw, err := json.Marshal(m); err == nil {
+				clean := sanitizeValue(m)
+				if strings.HasPrefix(r.URL.Path, "/admin/api/auth/") {
+					if cm, ok := clean.(map[string]any); ok {
+						for _, k := range []string{"code", "captcha_code"} {
+							if _, exists := cm[k]; exists {
+								cm[k] = "***"
+							}
+						}
+					}
+				}
+				if raw, err := json.Marshal(clean); err == nil {
 					bodyText = string(raw)
 				}
 			}
@@ -192,15 +203,7 @@ func snapshotRequest(c *router.Context) (string, string) {
 func sanitizeValue(v any) any {
 	switch t := v.(type) {
 	case map[string]any:
-		out := make(map[string]any, len(t))
-		for k, val := range t {
-			if sensitiveKey(k) {
-				out[k] = "***"
-			} else {
-				out[k] = sanitizeValue(val)
-			}
-		}
-		return out
+		return sanitizeMap(t)
 	case []any:
 		out := make([]any, len(t))
 		for i := range t {
@@ -212,14 +215,96 @@ func sanitizeValue(v any) any {
 	}
 }
 
-func sensitiveKey(k string) bool {
-	lk := strings.ToLower(k)
-	switch lk {
-	case "password", "old_password", "new_password", "confirm_password", "secret", "token",
-		"access_token", "refresh_token", "challenge_token", "secret_key", "webhook_secret", "private_key", "authorization":
+func sanitizeMap(m map[string]any) map[string]any {
+	configKeySensitive := false
+	if ck, ok := m["config_key"].(string); ok && sensitiveConfigKey(ck) {
+		configKeySensitive = true
+	}
+	out := make(map[string]any, len(m))
+	for k, val := range m {
+		if sensitiveKey(k) || (configKeySensitive && strings.EqualFold(k, "config_value")) {
+			out[k] = "***"
+			continue
+		}
+		if s, ok := val.(string); ok {
+			if sanitized, ok := sanitizeJSONString(s); ok {
+				out[k] = sanitized
+				continue
+			}
+		}
+		out[k] = sanitizeValue(val)
+	}
+	return out
+}
+
+func sanitizeJSONString(s string) (string, bool) {
+	trimmed := strings.TrimSpace(s)
+	if len(trimmed) < 2 || (trimmed[0] != '{' && trimmed[0] != '[') {
+		return "", false
+	}
+	var v any
+	if err := json.Unmarshal([]byte(trimmed), &v); err != nil {
+		return "", false
+	}
+	clean := sanitizeValue(v)
+	out, err := json.Marshal(clean)
+	if err != nil {
+		return "", false
+	}
+	return string(out), true
+}
+
+func sanitizeRawQuery(raw string) string {
+	if raw == "" {
+		return ""
+	}
+	vals, err := url.ParseQuery(raw)
+	if err != nil {
+		return "(invalid query)"
+	}
+	keys := make([]string, 0, len(vals))
+	for k := range vals {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	parts := make([]string, 0, len(keys))
+	for _, k := range keys {
+		if sensitiveKey(k) {
+			parts = append(parts, url.QueryEscape(k)+"=***")
+			continue
+		}
+		for _, v := range vals[k] {
+			parts = append(parts, url.QueryEscape(k)+"="+url.QueryEscape(v))
+		}
+	}
+	return strings.Join(parts, "&")
+}
+
+func sensitiveConfigKey(k string) bool {
+	if sensitiveKey(k) {
 		return true
 	}
-	return strings.Contains(lk, "password") || strings.Contains(lk, "secret") || strings.Contains(lk, "token") || strings.Contains(lk, "private_key")
+	lk := strings.ToLower(strings.TrimSpace(k))
+	return strings.HasSuffix(lk, "_key") || strings.HasSuffix(lk, ".key") || strings.Contains(lk, "access_key")
+}
+
+func sensitiveKey(k string) bool {
+	lk := strings.ToLower(strings.TrimSpace(k))
+	switch lk {
+	case "password", "old_password", "new_password", "confirm_password", "secret", "token",
+		"access_token", "refresh_token", "challenge_token", "secret_key", "webhook_secret", "private_key",
+		"authorization", "cookie", "set-cookie", "api_v3_key", "merchant_private_key", "app_private_key",
+		"alipay_public_key", "image_service_key", "image_service_salt", "app_secret", "secret_id",
+		"secret_access_key", "access_key_secret", "api_key", "x-api-key", "credential", "credentials":
+		return true
+	}
+	for _, suffix := range []string{"_password", "_secret", "_token", "_private_key", "_salt", "_credential"} {
+		if strings.HasSuffix(lk, suffix) {
+			return true
+		}
+	}
+	return strings.Contains(lk, "password") || strings.Contains(lk, "secret") || strings.Contains(lk, "token") ||
+		strings.Contains(lk, "private_key") || strings.Contains(lk, "api_key") || strings.Contains(lk, "credential")
 }
 
 func writeAudit(db *gorm.DB, c *router.Context, capture *captureWriter, reqSnapshot, loginUsername string, status int, dur time.Duration) {

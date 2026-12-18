@@ -393,6 +393,7 @@ const candidatesLoading = ref(false);
 // ==================== 未下发候选 ====================
 
 const loadCandidates = async () => {
+  if (!hasAnyAuth(["clientconfig:add", "clientconfig:edit"])) return;
   candidatesLoading.value = true;
   try {
     const res = await clientConfigCandidates();

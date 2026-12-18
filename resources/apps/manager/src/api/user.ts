@@ -119,7 +119,12 @@ export const refreshTokenApi = (data?: object) => {
   return post<RefreshTokenResult>("auth/refresh", data);
 };
 
-type Result = ApiEnvelopeFull<Array<any>>;
+type Result = ApiEnvelopeFull<{
+  items: any[];
+  total: number;
+  page: number;
+  page_size: number;
+}>;
 
 /** 获取用户列表 */
 export const getUserList = (params?: {

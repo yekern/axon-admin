@@ -27,6 +27,7 @@ func (s *Service) DirectInit(ctx context.Context, identity *support.Identity, fi
 	if _, aerr := s.access(ctx, identity); aerr != nil {
 		return nil, aerr
 	}
+	uploaderID := currentUID(identity)
 	module = strings.TrimSpace(module)
 	if aerr := validateModule(module); aerr != nil {
 		return nil, aerr
@@ -41,7 +42,9 @@ func (s *Service) DirectInit(ctx context.Context, identity *support.Identity, fi
 	hash = strings.ToLower(strings.TrimSpace(hash))
 	if hash != "" {
 		var row models.SysAttachment
-		err := s.repo.DB().WithContext(ctx).Where("hash = ? AND module = ? AND deleted_at IS NULL", hash, module).
+		err := s.repo.DB().WithContext(ctx).
+			Where("hash = ? AND module = ? AND deleted_at IS NULL AND (visibility = ? OR uploader_id = ?)",
+				hash, module, models.AttachmentVisibilityPublic, uploaderID).
 			Order("created_at ASC").First(&row).Error
 		if err == nil {
 			it := s.itemFromModel(ctx, &row, time.Now())
@@ -128,7 +131,7 @@ func (s *Service) Upload(ctx context.Context, identity *support.Identity, filena
 		return nil, aerr
 	}
 	hash := hex.EncodeToString(shaH.Sum(nil))
-	if existing, err := s.findExisting(ctx, hash, module); err != nil {
+	if existing, err := s.findExisting(ctx, hash, module, currentUID(identity)); err != nil {
 		return nil, shared.Internal(err)
 	} else if existing != nil {
 		it := s.itemFromModel(ctx, existing, time.Now())
@@ -140,12 +143,14 @@ func (s *Service) Upload(ctx context.Context, identity *support.Identity, filena
 	return s.saveAttachment(ctx, identity, tmpPath, cleanName, module, written, ext, hash, hex.EncodeToString(md5H.Sum(nil)), p)
 }
 
-func (s *Service) findExisting(ctx context.Context, hash, module string) (*models.SysAttachment, error) {
+func (s *Service) findExisting(ctx context.Context, hash, module string, uploaderID uint64) (*models.SysAttachment, error) {
 	if hash == "" {
 		return nil, nil
 	}
 	var row models.SysAttachment
-	err := s.repo.DB().WithContext(ctx).Where("hash = ? AND module = ? AND deleted_at IS NULL", hash, module).
+	err := s.repo.DB().WithContext(ctx).
+		Where("hash = ? AND module = ? AND deleted_at IS NULL AND (visibility = ? OR uploader_id = ?)",
+			hash, module, models.AttachmentVisibilityPublic, uploaderID).
 		Order("created_at ASC").First(&row).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, nil

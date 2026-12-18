@@ -12,5 +12,5 @@ export function i18nText(
 ): string {
   if (!i18nMap) return fallback;
   const locale = i18n.global.locale.value as Locale;
-  return i18nMap[locale] || i18nMap.en || i18nMap.zh || fallback;
+  return i18nMap[locale] || i18nMap.zh || fallback;
 }

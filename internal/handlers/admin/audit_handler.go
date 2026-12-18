@@ -26,12 +26,13 @@ func NewAuditHandler(service *auditsvc.Service) *AuditHandler {
 
 func parseAuditQuery(c *router.Context) (auditsvc.Query, *axonhttp.Error) {
 	q := auditsvc.Query{
-		Query:    database.Query{Page: queryInt(c, "page", 1), PageSize: queryInt(c, "page_size", 20)},
-		Module:   c.Query("module"),
-		Username: c.Query("username"),
-		Action:   c.Query("action"),
-		Success:  strings.ToUpper(strings.TrimSpace(c.Query("success"))),
-		Path:     c.Query("path"),
+		Query:     database.Query{Page: queryInt(c, "page", 1), PageSize: queryInt(c, "page_size", 20)},
+		Module:    c.Query("module"),
+		Username:  c.Query("username"),
+		Action:    c.Query("action"),
+		Success:   strings.ToUpper(strings.TrimSpace(c.Query("success"))),
+		Path:      c.Query("path"),
+		LoginOnly: parseBoolQuery(c.Query("login_only")),
 	}
 	if raw := strings.TrimSpace(c.Query("start_at")); raw != "" {
 		n, err := strconv.ParseInt(raw, 10, 64)

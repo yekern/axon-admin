@@ -29,11 +29,12 @@ type Item struct {
 // Query 是审计日志筛选条件。
 type Query struct {
 	database.Query
-	Module   string
-	Username string
-	Action   string
-	Success  string
-	Path     string
-	StartAt  int64
-	EndAt    int64
+	Module    string
+	Username  string
+	Action    string
+	Success   string
+	Path      string
+	StartAt   int64
+	EndAt     int64
+	LoginOnly bool
 }

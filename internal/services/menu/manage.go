@@ -150,6 +150,9 @@ func (s *Service) Delete(ctx context.Context, identity *support.Identity, rawID 
 		if err := tx.Where("menu_id = ?", existing.ID).Delete(&models.AdminRoleMenu{}).Error; err != nil {
 			return err
 		}
+		if err := tx.Where("menu_id = ?", existing.ID).Delete(&models.AdminUserExtraPermission{}).Error; err != nil {
+			return err
+		}
 		return tx.Delete(&existing).Error
 	}); err != nil {
 		return shared.Internal(err)

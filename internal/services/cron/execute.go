@@ -168,7 +168,13 @@ func (s *Service) runHTTP(ctx context.Context, task *models.AdminCronTask) (int,
 			req.Header.Set(k, v)
 		}
 	}
-	client := &http.Client{}
+	if s == nil || s.app == nil || s.app.HTTPClient() == nil {
+		return 0, errors.New("outbound http client unavailable")
+	}
+	client := s.app.HTTPClient().HTTPClient()
+	if client == nil {
+		return 0, errors.New("outbound http client unavailable")
+	}
 	resp, err := client.Do(req)
 	if err != nil {
 		return 0, err

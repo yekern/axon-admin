@@ -52,7 +52,7 @@ func collectRuntime() RuntimeInfo {
 		HeapMb:     float64(ms.HeapAlloc) / bytesPerMB, HeapSysMb: float64(ms.HeapSys) / bytesPerMB,
 		HeapIdleMb: float64(ms.HeapIdle) / bytesPerMB, HeapReleasedMb: float64(ms.HeapReleased) / bytesPerMB,
 		StackMb: float64(ms.StackInuse) / bytesPerMB, SysMb: float64(ms.Sys) / bytesPerMB,
-		NextGcMb: float64(ms.NextGC) / bytesPerMB, RssMb: rss, ProcessCPUPercent: nil,
+		NextGcMb: float64(ms.NextGC) / bytesPerMB, RssMb: rss, ProcessCPUPercent: processCPUPercent(),
 		AllocRateMbS: 0, GcNum: ms.NumGC, GcPauseMs: float64(ms.PauseTotalNs) / 1e6,
 		GcCPUPercent: 0, SchedLatencyP99Ms: 0,
 	}

@@ -123,11 +123,8 @@ func (s *Service) Brand(ctx context.Context) (BrandVO, *axonhttp.Error) {
 	return out, nil
 }
 
-// SaveBrand 保存站点品牌配置。
-func (s *Service) SaveBrand(ctx context.Context, identity *support.Identity, in BrandInput) *axonhttp.Error {
-	if aerr := s.access(ctx, identity); aerr != nil {
-		return aerr
-	}
+// normalizeBrandInput 清洗并校验品牌入参(不访问数据库)。
+func normalizeBrandInput(in BrandInput) (BrandInput, *axonhttp.Error) {
 	in.Name = strings.TrimSpace(in.Name)
 	in.LoginSubtitle = strings.TrimSpace(in.LoginSubtitle)
 	in.Footer = strings.TrimSpace(in.Footer)
@@ -136,25 +133,37 @@ func (s *Service) SaveBrand(ctx context.Context, identity *support.Identity, in 
 	in.ThemePack = strings.TrimSpace(in.ThemePack)
 	switch {
 	case utf8.RuneCountInString(in.Name) > 64:
-		return shared.BadRequest("站点名称不能超过 64 个字符")
+		return in, shared.BadRequest("站点名称不能超过 64 个字符")
 	case utf8.RuneCountInString(in.LoginSubtitle) > 256:
-		return shared.BadRequest("登录页副标题不能超过 256 个字符")
+		return in, shared.BadRequest("登录页副标题不能超过 256 个字符")
 	case utf8.RuneCountInString(in.Footer) > 256:
-		return shared.BadRequest("登录页页脚不能超过 256 个字符")
+		return in, shared.BadRequest("登录页页脚不能超过 256 个字符")
 	case utf8.RuneCountInString(in.Logo) > 64:
-		return shared.BadRequest("站点 Logo ID 过长")
+		return in, shared.BadRequest("站点 Logo ID 过长")
 	case in.PrimaryColor != "" && !brandHexRe.MatchString(in.PrimaryColor):
-		return shared.BadRequest("品牌主色格式无效，应为 #RGB 或 #RRGGBB")
+		return in, shared.BadRequest("品牌主色格式无效，应为 #RGB 或 #RRGGBB")
 	case in.Radius < 0 || in.Radius > 16:
-		return shared.BadRequest("品牌默认圆角范围为 0-16")
+		return in, shared.BadRequest("品牌默认圆角范围为 0-16")
 	}
 	if in.ThemePack != "" && in.ThemePack != "graphite" && in.ThemePack != "porcelain" && in.ThemePack != "midnight" {
-		return shared.BadRequest("品牌默认主题包无效")
+		return in, shared.BadRequest("品牌默认主题包无效")
+	}
+	if in.Logo != "" && !brandAssetIDRe.MatchString(in.Logo) {
+		return in, shared.BadRequest("站点 Logo 必须为素材库附件 ID")
+	}
+	return in, nil
+}
+
+// SaveBrand 保存站点品牌配置。
+func (s *Service) SaveBrand(ctx context.Context, identity *support.Identity, in BrandInput) *axonhttp.Error {
+	if aerr := s.access(ctx, identity); aerr != nil {
+		return aerr
+	}
+	in, aerr := normalizeBrandInput(in)
+	if aerr != nil {
+		return aerr
 	}
 	if in.Logo != "" {
-		if !brandAssetIDRe.MatchString(in.Logo) {
-			return shared.BadRequest("站点 Logo 必须为素材库附件 ID")
-		}
 		if _, ok := s.attachments.ResolveURL(ctx, in.Logo, ""); !ok {
 			return shared.BadRequest("站点 Logo 附件不存在")
 		}
@@ -209,6 +218,12 @@ func (s *Service) Storage(ctx context.Context, identity *support.Identity) (Stor
 	out, err := s.cfg.Storage(ctx)
 	if err != nil {
 		return StorageSettings{}, shared.Internal(err)
+	}
+	if out.ImageServiceKey != "" {
+		out.ImageServiceKey = "********"
+	}
+	if out.ImageServiceSalt != "" {
+		out.ImageServiceSalt = "********"
 	}
 	return out, nil
 }

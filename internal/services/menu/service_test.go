@@ -23,6 +23,9 @@ func TestBuildRouteTreeFiltersAndLocalizes(t *testing.T) {
 	if zh[0].Meta.Title != "系统管理" || zh[0].Meta.Rank != 2 || !zh[0].Meta.ShowLink {
 		t.Fatalf("zh system meta = %+v", zh[0].Meta)
 	}
+	if zh[0].Meta.TitleI18n["zh"] != "系统管理" || zh[0].Meta.TitleI18n["en"] != "System" {
+		t.Fatalf("system titleI18n = %+v", zh[0].Meta.TitleI18n)
+	}
 	if len(zh[0].Children) != 2 {
 		t.Fatalf("zh children = %d, want 2", len(zh[0].Children))
 	}
@@ -37,6 +40,9 @@ func TestBuildRouteTreeFiltersAndLocalizes(t *testing.T) {
 	en := buildRouteTree(rows, "en")
 	if en[0].Meta.Title != "System" || en[0].Children[0].Meta.Title != "Menu Management" {
 		t.Fatalf("en titles = %q / %q", en[0].Meta.Title, en[0].Children[0].Meta.Title)
+	}
+	if en[0].Meta.TitleI18n["zh"] != "系统管理" || en[0].Children[0].Meta.TitleI18n["zh"] != "菜单管理" {
+		t.Fatalf("en titleI18n fallback zh = %+v / %+v", en[0].Meta.TitleI18n, en[0].Children[0].Meta.TitleI18n)
 	}
 }
 
