@@ -24,7 +24,10 @@ const DEFAULTS: BrandVO = {
   logo_id: "",
   primary_color: "",
   radius: 8,
-  theme_pack: "graphite"
+  theme_pack: "graphite",
+  demo_enabled: false,
+  demo_username: "",
+  demo_password: ""
 };
 
 const BRAND_HEX = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
@@ -169,6 +172,9 @@ export function loadBrand(): Promise<void> {
         ? Number(b.radius)
         : DEFAULTS.radius;
       brandState.theme_pack = b.theme_pack || DEFAULTS.theme_pack;
+      brandState.demo_enabled = Boolean(b.demo_enabled);
+      brandState.demo_username = b.demo_username || "";
+      brandState.demo_password = b.demo_password || "";
       loaded = true;
       applyDocBrand();
       // 品牌默认主题包只在用户没显式选过时生效；主色始终可覆盖主题包主色。

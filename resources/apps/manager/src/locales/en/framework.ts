@@ -142,6 +142,10 @@ export default {
     note: "Sign-ins and operations are recorded in the audit log",
     loginBtn: "Login",
     rememberDevice: "Remember this device",
+    demoTitle: "Demo account",
+    demoUsername: "Account",
+    demoPassword: "Password",
+    demoFill: "Fill in",
     loginBtnLoading: "Logging in...",
     success: "Login successful",
     mustChangePassword:

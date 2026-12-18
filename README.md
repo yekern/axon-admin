@@ -45,6 +45,8 @@
 
 > 🌐 在线 Demo：<https://axon.esc.show>
 > 演示环境数据可能不定期重置，账号/验证码/安全策略以演示站页面为准。
+>
+> 当前 `demo` 分支已内置演示模式：开启 `DEMO_ENABLED=true` 后，登录页会展示示例账号并支持一键填入，`seed --only demo` 会生成示例组织/用户/字典/通知数据；详见 [`docs/architecture/demo-environment.md`](docs/architecture/demo-environment.md)。
 
 ## 界面预览
 

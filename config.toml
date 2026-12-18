@@ -274,6 +274,12 @@ endpoint = "${TRACING_ENDPOINT:-localhost:4317}"
 service_name = "${TRACING_SERVICE_NAME:-}"       # empty = app.name
 sample_ratio = "${TRACING_SAMPLE_RATIO:-0.1}"
 
+[demo]
+# 演示环境开关：开启后登录页展示示例账号密码，seed 会创建示例数据。
+enabled = "${DEMO_ENABLED:-false}"
+username = "${DEMO_USERNAME:-demo}"
+password = "${DEMO_PASSWORD:-Demo@123456}"
+
 # 业务配置段：在 config/*.go 定义结构体 + 默认值 + 校验并 init() 注册，
 # 同名 <section>.toml(与 config.toml 同目录或 config/<section>.toml)可覆盖，
 # 环境变量用 AXON_<SECTION>_<FIELD> 或 TOML 中的 ${VAR:-default} 占位符。

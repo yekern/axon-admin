@@ -22,6 +22,12 @@ export interface BrandVO {
   radius: number;
   /** 品牌默认主题包(graphite/porcelain/midnight;用户偏好优先) */
   theme_pack: string;
+  /** 是否开启公开演示环境 */
+  demo_enabled?: boolean;
+  /** 登录页展示的演示账号 */
+  demo_username?: string;
+  /** 登录页展示的演示密码（仅在 demo_enabled=true 时下发） */
+  demo_password?: string;
 }
 
 /** 站点品牌保存请求(空字段=清空该展示位,服务端回退默认) */

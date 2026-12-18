@@ -12,6 +12,7 @@ import (
 	axonhttp "github.com/yekern/axon/http"
 	"github.com/yekern/axon/support"
 
+	appconfig "axon-admin/config"
 	"axon-admin/internal/repositories"
 	attachmentsvc "axon-admin/internal/services/attachment"
 	"axon-admin/internal/services/rbac"
@@ -34,6 +35,9 @@ type BrandVO struct {
 	PrimaryColor  string `json:"primary_color"`
 	Radius        int    `json:"radius"`
 	ThemePack     string `json:"theme_pack"`
+	DemoEnabled   bool   `json:"demo_enabled"`
+	DemoUsername  string `json:"demo_username,omitempty"`
+	DemoPassword  string `json:"demo_password,omitempty"`
 }
 
 // BrandInput 是保存站点品牌请求（logo 为附件 ID）。
@@ -119,6 +123,12 @@ func (s *Service) Brand(ctx context.Context) (BrandVO, *axonhttp.Error) {
 		if u, ok := s.attachments.ResolveURL(ctx, out.LogoID, ""); ok {
 			out.LogoURL = u
 		}
+	}
+	demo := appconfig.LoadDemo(s.app)
+	if demo.Enabled {
+		out.DemoEnabled = true
+		out.DemoUsername = strings.TrimSpace(demo.Username)
+		out.DemoPassword = demo.Password
 	}
 	return out, nil
 }

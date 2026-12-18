@@ -60,6 +60,12 @@ const submitLabel = computed(() => {
 
 const ruleFormRef = ref<FormInstance>();
 
+function fillDemoAccount() {
+  ruleForm.username = brandState.demo_username || "";
+  ruleForm.password = brandState.demo_password || "";
+  ruleFormRef.value?.clearValidate(["username", "password"]);
+}
+
 // ===== 失败反馈：整卡轻震 + 流光转红，620ms 后复位（重试一次即重放） =====
 const shaking = ref(false);
 let shakeTimer: ReturnType<typeof setTimeout> | null = null;
@@ -176,6 +182,38 @@ useEventListener(window, "pointermove", onPointerMove, { passive: true });
     >
       <Transition name="ax-step" mode="out-in">
         <div v-if="loginStage === 'password'" key="password" class="fields">
+          <div
+            v-if="
+              brandState.demo_enabled &&
+              brandState.demo_username &&
+              brandState.demo_password
+            "
+            class="demo-box"
+          >
+            <div class="demo-box__head">
+              <span class="demo-box__badge">{{
+                loginPageConfig.form.demoTitle
+              }}</span>
+              <button
+                type="button"
+                class="demo-box__fill"
+                @click="fillDemoAccount"
+              >
+                {{ loginPageConfig.form.demoFill }}
+              </button>
+            </div>
+            <dl class="demo-box__rows">
+              <div>
+                <dt>{{ loginPageConfig.form.demoUsername }}</dt>
+                <dd>{{ brandState.demo_username }}</dd>
+              </div>
+              <div>
+                <dt>{{ loginPageConfig.form.demoPassword }}</dt>
+                <dd>{{ brandState.demo_password }}</dd>
+              </div>
+            </dl>
+          </div>
+
           <el-form-item
             prop="username"
             :rules="[
@@ -397,6 +435,71 @@ useEventListener(window, "pointermove", onPointerMove, { passive: true });
 .ax-card:hover::after,
 .ax-card:focus-within::after {
   opacity: 1;
+}
+
+/* ── 演示账号提示（仅 demo_enabled 时由后端下发） ─────── */
+.demo-box {
+  padding: 10px 12px;
+  margin-bottom: 1rem;
+  font-size: 12px;
+  color: var(--ax-ink-2);
+  background: var(--ax-accent-soft);
+  border: 1px dashed var(--ax-accent-line);
+  border-radius: calc(var(--ax-radius) * 0.65);
+}
+
+.demo-box__head {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.demo-box__badge {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ax-accent-ink);
+}
+
+.demo-box__fill {
+  padding: 2px 8px;
+  font-size: 11.5px;
+  color: var(--ax-accent-ink);
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid var(--ax-accent-line);
+  border-radius: 999px;
+}
+
+.demo-box__fill:hover {
+  color: #fff;
+  background: var(--ax-accent);
+  border-color: transparent;
+}
+
+.demo-box__rows {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+
+.demo-box__rows > div {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.demo-box__rows dt {
+  color: var(--ax-ink-3);
+}
+
+.demo-box__rows dd {
+  margin: 0;
+  font-weight: 600;
+  color: var(--ax-ink);
+  word-break: break-all;
 }
 
 /* ── 标题 ────────────────────────────────────────────── */

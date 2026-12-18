@@ -40,8 +40,8 @@ func (s *Service) AccessibleRoutes(ctx context.Context, identity *support.Identi
 	}
 	var rows []models.AdminMenu
 	db := s.menus.DB().WithContext(ctx).
-		Where("status = ? AND type IN ?", models.AdminStatusEnabled, []int{models.AdminMenuTypeDir, models.AdminMenuTypeMenu}).
-		Order("sort ASC, id ASC")
+		Where("admin_menu.status = ? AND admin_menu.type IN ?", models.AdminStatusEnabled, []int{models.AdminMenuTypeDir, models.AdminMenuTypeMenu}).
+		Order("admin_menu.sort ASC, admin_menu.id ASC")
 	if !access.IsSuper {
 		db = db.Joins("JOIN admin_role_menu ON admin_role_menu.menu_id = admin_menu.id").
 			Joins("JOIN admin_role ON admin_role.id = admin_role_menu.role_id").

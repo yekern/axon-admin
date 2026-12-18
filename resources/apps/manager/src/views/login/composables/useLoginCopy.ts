@@ -35,6 +35,10 @@ export function useLoginCopy() {
       loginBtn: t("framework.login.loginBtn"),
       loginBtnLoading: t("framework.login.loginBtnLoading"),
       rememberDevice: t("framework.login.rememberDevice"),
+      demoTitle: t("framework.login.demoTitle"),
+      demoUsername: t("framework.login.demoUsername"),
+      demoPassword: t("framework.login.demoPassword"),
+      demoFill: t("framework.login.demoFill"),
       // 两步验证步骤(2FA/TOTP;见 docs/architecture/admin-totp-2fa-design.md §8)
       stepCredentials: t("framework.login.stepCredentials"),
       twofaKicker: t("framework.login.twofaKicker"),
