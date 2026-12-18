@@ -116,7 +116,7 @@ app/providers/provider_<port>.go   -> service + handler 构造并挂载路由
 
 ## 4. 与框架命令的配合
 
-- Axon v0.2.8 下除 `migration` 外的生成器均支持 `<dir>/<Name>` 子目录前缀，按本项目目标路径直接生成：
+- Axon v0.2.10 下除 `migration` 外的生成器均支持 `<dir>/<Name>` 子目录前缀，按本项目目标路径直接生成：
   - service → `internal/services/<domain>/`（`axon make service <domain>/<Name>`，按 `service.go` + 子域文件整理）
   - handler → `internal/handlers/<port>/`（`axon make handler admin/<Name>`，整理为 `*_handler.go`，同端共用一个包）
   - request → `internal/requests/<port>/`（`axon make request admin/<Name>`，整理为 `*_request.go`）
