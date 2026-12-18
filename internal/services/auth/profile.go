@@ -61,6 +61,9 @@ func (s *Service) Profile(ctx context.Context, identity *support.Identity) (*Pro
 
 // UpdateProfile 更新当前用户可编辑资料。
 func (s *Service) UpdateProfile(ctx context.Context, identity *support.Identity, avatar, nickname, email, mobile string) *axonhttp.Error {
+	if s.demoProtected() {
+		return shared.BadRequest("演示环境禁止修改个人资料")
+	}
 	access, aerr := rbac.AccessFor(ctx, s.users.DB(), s.app.Cache(), identity)
 	if aerr != nil {
 		return aerr
@@ -81,6 +84,9 @@ func (s *Service) UpdateProfile(ctx context.Context, identity *support.Identity,
 
 // ChangePassword 校验旧密码、更新密码哈希并吊销全部 refresh token。
 func (s *Service) ChangePassword(ctx context.Context, identity *support.Identity, password, newPassword, confirm string) *axonhttp.Error {
+	if s.demoProtected() {
+		return shared.BadRequest("演示环境禁止修改密码")
+	}
 	access, aerr := rbac.AccessFor(ctx, s.users.DB(), s.app.Cache(), identity)
 	if aerr != nil {
 		return aerr

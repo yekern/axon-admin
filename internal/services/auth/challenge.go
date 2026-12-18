@@ -159,6 +159,9 @@ func (s *Service) Login2FA(ctx context.Context, challengeToken, code string, rem
 
 // BindSetup 登录内强制绑定第一步:返回新密钥与 otpauth URL(覆盖未激活的旧密钥)。
 func (s *Service) BindSetup(ctx context.Context, challengeToken string) (string, string, *axonhttp.Error) {
+	if s.demoProtected() {
+		return "", "", shared.BadRequest("演示环境禁止绑定两步验证")
+	}
 	ch, aerr := s.getChallenge(ctx, challengeToken)
 	if aerr != nil {
 		return "", "", aerr
@@ -199,6 +202,9 @@ func (s *Service) BindSetup(ctx context.Context, challengeToken string) (string,
 
 // BindActivate 登录内强制绑定第二步:校验动态码激活、签发会话并返回一次性恢复码。
 func (s *Service) BindActivate(ctx context.Context, challengeToken, code string, rememberDevice bool, ip, userAgent, currentDeviceToken string) (*LoginResult, string, *axonhttp.Error) {
+	if s.demoProtected() {
+		return nil, "", shared.BadRequest("演示环境禁止绑定两步验证")
+	}
 	ch, aerr := s.getChallenge(ctx, challengeToken)
 	if aerr != nil {
 		return nil, "", aerr

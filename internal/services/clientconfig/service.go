@@ -14,6 +14,7 @@ import (
 	axonhttp "github.com/yekern/axon/http"
 	"github.com/yekern/axon/support"
 
+	appconfig "axon-admin/config"
 	"axon-admin/internal/models"
 	"axon-admin/internal/repositories"
 	attachmentsvc "axon-admin/internal/services/attachment"
@@ -245,6 +246,9 @@ func (s *Service) Save(ctx context.Context, identity *support.Identity, in SaveI
 	}
 	if perm := configKeyDomainPermission(in.ConfigKey); perm != "" && !accessHasPermission(access, perm) {
 		return shared.BadRequest("无权修改该配置项所属模块")
+	}
+	if appconfig.ProtectEnabled(s.app) && configKeyDomainPermission(in.ConfigKey) == "site:security:save" {
+		return shared.BadRequest("演示环境禁止修改安全设置")
 	}
 	existing, err := s.cfg.FindByKey(ctx, in.ConfigKey)
 	if err != nil {

@@ -23,6 +23,7 @@ var Providers = providerList(
 	providers.EventServiceProvider{},
 	providers.JobServiceProvider{},
 	providers.CronServiceProvider{},
+	providers.DemoServiceProvider{},
 )
 
 func providerList(providers ...ServiceProvider) []axon.Provider {
@@ -39,4 +40,5 @@ func providerList(providers ...ServiceProvider) []axon.Provider {
 var Commands = []axon.CommandProvider{
 	console.NewToken(),
 	console.NewWorker(),
+	console.NewDemoReset(),
 }

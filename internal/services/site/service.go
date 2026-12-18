@@ -214,6 +214,9 @@ func (s *Service) SaveSecurity(ctx context.Context, identity *support.Identity, 
 	if aerr := s.access(ctx, identity); aerr != nil {
 		return aerr
 	}
+	if appconfig.ProtectEnabled(s.app) {
+		return shared.BadRequest("演示环境禁止修改安全设置")
+	}
 	return s.cfg.SaveSecurity(ctx, in)
 }
 

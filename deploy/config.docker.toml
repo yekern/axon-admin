@@ -280,6 +280,11 @@ sample_ratio = "${TRACING_SAMPLE_RATIO:-0.1}"
 enabled = "${DEMO_ENABLED:-true}"
 username = "${DEMO_USERNAME:-demo}"
 password = "${DEMO_PASSWORD:-Demo@123456}"
+# 演示保护：禁止修改密码、个人资料、2FA、演示账号/角色与安全设置
+protect = "${DEMO_PROTECT:-true}"
+# 定时重置示例数据（清空业务表并重新 seed，默认每 4 小时）
+reset_enabled = "${DEMO_RESET_ENABLED:-true}"
+reset_interval = "${DEMO_RESET_INTERVAL:-4h}"
 
 # 业务配置段：在 config/*.go 定义结构体 + 默认值 + 校验并 init() 注册，
 # 同名 <section>.toml(与 config.toml 同目录或 config/<section>.toml)可覆盖，

@@ -107,6 +107,9 @@ func (s *Service) TrustedDevices(ctx context.Context, identity *support.Identity
 
 // RevokeTrustedDevice 移除指定或全部受信设备；返回是否需要清除当前浏览器 cookie。
 func (s *Service) RevokeTrustedDevice(ctx context.Context, identity *support.Identity, rawID string, all bool, currentToken string) (bool, *axonhttp.Error) {
+	if s.demoProtected() {
+		return false, shared.BadRequest("演示环境禁止修改受信设备")
+	}
 	access, aerr := rbac.AccessFor(ctx, s.users.DB(), s.app.Cache(), identity)
 	if aerr != nil {
 		return false, aerr

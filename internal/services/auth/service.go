@@ -12,6 +12,7 @@ import (
 	axonauth "github.com/yekern/axon/auth"
 	"github.com/yekern/axon/support"
 
+	appconfig "axon-admin/config"
 	"axon-admin/internal/repositories"
 	attachmentsvc "axon-admin/internal/services/attachment"
 	"axon-admin/internal/services/sysconfig"
@@ -99,6 +100,8 @@ func newSessionNonce() (string, error) {
 	}
 	return hex.EncodeToString(buf), nil
 }
+
+func (s *Service) demoProtected() bool { return appconfig.ProtectEnabled(s.app) }
 
 func loginFailKey(username string) string {
 	return "admin:login:fail:" + canonicalLoginUsername(username)

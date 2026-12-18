@@ -88,6 +88,12 @@ func (s *Service) Update(ctx context.Context, identity *support.Identity, in Sav
 		}
 		return nil, shared.Internal(err)
 	}
+	if aerr := s.guardDemoAccount(ctx, &existing); aerr != nil {
+		return nil, aerr
+	}
+	if s.demoProtected() && in.Password != "" {
+		return nil, shared.BadRequest("演示环境禁止修改密码")
+	}
 	normalized, aerr := normalizeInput(in, false)
 	if aerr != nil {
 		return nil, aerr
@@ -186,6 +192,9 @@ func (s *Service) Delete(ctx context.Context, identity *support.Identity, rawID 
 		}
 		return shared.Internal(err)
 	}
+	if aerr := s.guardDemoAccount(ctx, &existing); aerr != nil {
+		return aerr
+	}
 	if aerr := s.guardActorUserMutation(ctx, access, &existing); aerr != nil {
 		return aerr
 	}
@@ -254,6 +263,9 @@ func (s *Service) Kick(ctx context.Context, identity *support.Identity, rawID st
 		}
 		return shared.Internal(err)
 	}
+	if aerr := s.guardDemoAccount(ctx, &existing); aerr != nil {
+		return aerr
+	}
 	if aerr := s.guardActorUserMutation(ctx, access, &existing); aerr != nil {
 		return aerr
 	}
@@ -278,6 +290,9 @@ func (s *Service) Reset2FA(ctx context.Context, identity *support.Identity, rawI
 			return axonhttp.ErrNotFound
 		}
 		return shared.Internal(err)
+	}
+	if aerr := s.guardDemoAccount(ctx, &existing); aerr != nil {
+		return aerr
 	}
 	if aerr := s.guardActorUserMutation(ctx, access, &existing); aerr != nil {
 		return aerr

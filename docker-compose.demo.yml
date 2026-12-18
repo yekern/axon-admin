@@ -1,0 +1,66 @@
+# 仅应用容器（不包含 MySQL / Redis），复用外部数据库与 Redis。
+# 使用步骤：
+#   1. 在本文件同目录准备 .env（可从 .env.example 复制），填写：
+#      APP_KEY / JWT_SECRET / ADMIN_JWT_SECRET / DB_* / REDIS_ADDR 等
+#   2. 启动：docker compose -f docker-compose.demo.yml up -d
+#   3. 首次初始化演示数据：
+#      docker compose -f docker-compose.demo.yml run --rm app seed --force
+name: axon-demo
+
+services:
+  app:
+    image: ${AXON_IMAGE:-registry.cn-beijing.aliyuncs.com/esc-blog/axon-demo:demo}
+    container_name: axon-demo
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      APP_ENV: ${APP_ENV:-local}
+      APP_KEY: ${APP_KEY:?set APP_KEY in .env}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      ADMIN_JWT_SECRET: ${ADMIN_JWT_SECRET:?set ADMIN_JWT_SECRET in .env}
+      DB_DRIVER: ${DB_DRIVER:-mysql}
+      DB_HOST: ${DB_HOST:?set DB_HOST in .env (host.docker.internal 可访问宿主机端口)}
+      DB_PORT: ${DB_PORT:-3306}
+      DB_DATABASE: ${DB_DATABASE:?set DB_DATABASE in .env}
+      DB_USERNAME: ${DB_USERNAME:?set DB_USERNAME in .env}
+      DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+      REDIS_ADDR: ${REDIS_ADDR:?set REDIS_ADDR in .env (host.docker.internal:6379 可访问宿主机端口)}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      REDIS_DB: ${REDIS_DB:-0}
+      # HTTPS 反代下建议设为 true
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      SESSION_SECURE: ${SESSION_SECURE:-false}
+      API_DOCS_ENABLED: ${API_DOCS_ENABLED:-false}
+      DEMO_ENABLED: ${DEMO_ENABLED:-true}
+      DEMO_USERNAME: ${DEMO_USERNAME:-demo}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-Demo@123456}
+      DEMO_PROTECT: ${DEMO_PROTECT:-true}
+      DEMO_RESET_ENABLED: ${DEMO_RESET_ENABLED:-true}
+      DEMO_RESET_INTERVAL: ${DEMO_RESET_INTERVAL:-4h}
+    ports:
+      - "${APP_PORT:-28080}:28080"
+    # 允许容器通过 host.docker.internal 访问宿主机上暴露的数据库/Redis 端口
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - axon_demo_storage:/app/storage
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:28080/healthz || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    # 如果要加入其他 compose 项目的内部网络直连数据库/Redis，
+    # 取消下面 networks 与文件末尾 shared 网络的注释，并设置 SHARED_NETWORK:
+    # networks:
+    #   - default
+    #   - shared
+
+# networks:
+#   shared:
+#     external: true
+#     name: ${SHARED_NETWORK}
+
+volumes:
+  axon_demo_storage:

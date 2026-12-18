@@ -14,6 +14,7 @@ import (
 	"github.com/yekern/axon/logger"
 	"github.com/yekern/axon/support"
 
+	appconfig "axon-admin/config"
 	"axon-admin/internal/models"
 	"axon-admin/internal/services/rbac"
 	"axon-admin/internal/shared"
@@ -66,6 +67,9 @@ func (s *Service) Update(ctx context.Context, identity *support.Identity, in Sav
 		}
 		return nil, shared.Internal(err)
 	}
+	if aerr := s.guardDemoRole(existing.Code); aerr != nil {
+		return nil, aerr
+	}
 	normalized, aerr := s.normalize(ctx, in)
 	if aerr != nil {
 		return nil, aerr
@@ -114,6 +118,9 @@ func (s *Service) Delete(ctx context.Context, identity *support.Identity, rawID 
 		}
 		return shared.Internal(err)
 	}
+	if aerr := s.guardDemoRole(existing.Code); aerr != nil {
+		return aerr
+	}
 	if existing.Code == models.AdminSuperRoleCode {
 		return shared.BadRequest("内置超级管理员角色不可删除")
 	}
@@ -153,6 +160,9 @@ func (s *Service) AssignPermissions(ctx context.Context, identity *support.Ident
 			return axonhttp.ErrNotFound
 		}
 		return shared.Internal(err)
+	}
+	if aerr := s.guardDemoRole(role.Code); aerr != nil {
+		return aerr
 	}
 	ids := dedupeUint64(permissionIDs)
 	if len(ids) > 0 {
@@ -314,6 +324,13 @@ func replaceRoleDepts(tx *gorm.DB, roleID uint64, deptIDs []uint64) error {
 		links = append(links, models.AdminRoleDept{RoleId: roleID, DeptId: deptID})
 	}
 	return tx.Create(&links).Error
+}
+
+func (s *Service) guardDemoRole(code string) *axonhttp.Error {
+	if appconfig.ProtectEnabled(s.app) && strings.HasPrefix(strings.TrimSpace(code), "demo_") {
+		return shared.BadRequest("演示环境禁止修改演示角色")
+	}
+	return nil
 }
 
 func (s *Service) invalidatePermissions(ctx context.Context) {

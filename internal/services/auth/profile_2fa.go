@@ -44,6 +44,9 @@ func (s *Service) TwoFAStatus(ctx context.Context, identity *support.Identity) (
 
 // Setup2FA 个人中心绑定第一步:密码确认后生成待激活密钥。
 func (s *Service) Setup2FA(ctx context.Context, identity *support.Identity, password string) (string, string, *axonhttp.Error) {
+	if s.demoProtected() {
+		return "", "", shared.BadRequest("演示环境禁止修改两步验证")
+	}
 	access, aerr := rbac.AccessFor(ctx, s.users.DB(), s.app.Cache(), identity)
 	if aerr != nil {
 		return "", "", aerr
@@ -82,6 +85,9 @@ func (s *Service) Setup2FA(ctx context.Context, identity *support.Identity, pass
 
 // Activate2FA 个人中心绑定第二步:校验动态码激活并返回一次性恢复码。
 func (s *Service) Activate2FA(ctx context.Context, identity *support.Identity, password, code string) ([]string, *axonhttp.Error) {
+	if s.demoProtected() {
+		return nil, shared.BadRequest("演示环境禁止修改两步验证")
+	}
 	access, aerr := rbac.AccessFor(ctx, s.users.DB(), s.app.Cache(), identity)
 	if aerr != nil {
 		return nil, aerr
@@ -122,6 +128,9 @@ func (s *Service) Activate2FA(ctx context.Context, identity *support.Identity, p
 
 // Disable2FA 关闭两步验证并吊销当前账号全部会话。
 func (s *Service) Disable2FA(ctx context.Context, identity *support.Identity, password, code string) *axonhttp.Error {
+	if s.demoProtected() {
+		return shared.BadRequest("演示环境禁止修改两步验证")
+	}
 	access, aerr := rbac.AccessFor(ctx, s.users.DB(), s.app.Cache(), identity)
 	if aerr != nil {
 		return aerr
@@ -164,6 +173,9 @@ func (s *Service) Disable2FA(ctx context.Context, identity *support.Identity, pa
 
 // RegenerateRecoveryCodes 重新生成恢复码(旧码整体作废)。
 func (s *Service) RegenerateRecoveryCodes(ctx context.Context, identity *support.Identity, password, code string) ([]string, *axonhttp.Error) {
+	if s.demoProtected() {
+		return nil, shared.BadRequest("演示环境禁止修改两步验证")
+	}
 	access, aerr := rbac.AccessFor(ctx, s.users.DB(), s.app.Cache(), identity)
 	if aerr != nil {
 		return nil, aerr
