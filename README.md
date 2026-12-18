@@ -86,6 +86,37 @@ go test ./...
 
 打包使用框架 CLI：`axon build` 默认以 `CGO_ENABLED=0` 构建当前平台并输出到 `dist/axon-admin`；交叉编译用 `axon build --targets linux/amd64,darwin/arm64`；需要 SQLite/CGO 时加 `--cgo`；版本注入用 `axon build --version 1.2.3`（`main.version`）。
 
+## Makefile 与 Docker 部署
+
+常用命令：
+
+```bash
+make help          # 查看全部命令
+make check         # go build + go test + 前端 typecheck
+make test          # Go 单元测试
+make build-all     # 构建管理后台 + axon build 后端二进制
+make build-linux   # 交叉编译 linux/amd64
+make test-e2e      # 运行 Playwright E2E（需服务已启动）
+make migrate       # 本地迁移
+```
+
+Docker / Compose：
+
+```bash
+cp .env.example .env    # 已存在 .env 可跳过; 确保 AXON_APP_KEY 与两组 JWT secret 已配置
+go run . key:generate   # 生成缺失的密钥行
+make docker-config      # 校验 compose 配置
+make docker-up          # 构建并启动 app + mysql + redis; app 启动时自动执行 migrate
+make docker-seed        # 首次初始化管理员/菜单等种子数据
+make docker-logs        # 查看 app 日志
+make docker-down        # 停止容器（保留数据卷）
+```
+
+- 默认使用 `deploy/config.docker.toml`（容器内 `/app/config.toml`），数据库指向 compose 的 `mysql`、Redis 指向 `redis`；`MYSQL_*` 与 `AXON_*` 密钥由根目录 `.env`/环境变量注入。
+- Compose 默认 `DOCKER_APP_ENV=local` 方便本地冒烟；生产部署设置 `DOCKER_APP_ENV=production`，并按框架生产校验配置真实 SMS/SMTP 驱动（`AXON_SMS_DRIVER`、`AXON_MAIL_DRIVER` 等）与 HTTPS/secure cookie。端口默认映射 `28080:28080`，本地冒烟可 `APP_PORT=28081 make docker-up`。
+- 镜像为多阶段构建：Node 构建管理后台 → Go 纯静态构建后端（`CGO_ENABLED=0`，MySQL/PostgreSQL 适用；SQLite 请本地 `axon build --cgo`）→ Alpine 非 root 运行；`/app/storage` 挂载数据卷。
+- MySQL/Redis 默认不暴露宿主机端口，仅在 compose 内部网络访问；生产部署请修改 `MYSQL_PASSWORD`/`MYSQL_ROOT_PASSWORD`，按需启用 Redis 认证/HTTPS（`AXON_COOKIE_SECURE=true`）。
+
 项目文档（前端接口分析、功能需求/设计/验收）见 [`docs/README.md`](docs/README.md)；管理后台对接的当前切片与后续计划见 [`docs/product/admin-backend-integration.md`](docs/product/admin-backend-integration.md)。
 
 框架文档见 `github.com/yekern/axon` 的 `docs/manual/` 与 `docs/architecture/`。

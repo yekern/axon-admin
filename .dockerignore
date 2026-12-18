@@ -1,0 +1,29 @@
+.git
+.gitignore
+.dockerignore
+.env
+.env.*
+!.env.example
+
+# local build / runtime outputs
+dist/
+storage/
+logs/
+*.log
+test-results/
+playwright-report/
+coverage/
+
+# frontend dependencies / generated output
+node_modules/
+**/node_modules/
+resources/apps/manager/dist/
+resources/apps/manager/test-results/
+resources/apps/manager/playwright-report/
+public/manager/
+
+# editor / OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
