@@ -20,7 +20,7 @@ password = "${DEMO_PASSWORD:-Demo@123456}"
 
 - `DEMO_ENABLED=true`：开启演示模式
 - `DEMO_USERNAME` / `DEMO_PASSWORD`：登录页展示的示例账号密码（开启时必填，密码 8-72 字节）
-- `.env.example` 与 `docker-compose.yml` 在 `demo` 分支默认开启（`DEMO_ENABLED=true` / `demo` / `Demo@123456`）；`config.toml` 与部署配置默认仍为 `false`，未显式设置时不会开启
+- `.env.example`、`docker-compose.yml` 与容器配置 `deploy/config.docker.toml` 在 `demo` 分支默认开启（`DEMO_ENABLED=true` / `demo` / `Demo@123456`）；本地 `config.toml` 与代码默认仍为 `false`，可显式设置 `DEMO_ENABLED=false` 关闭
 
 开启后：
 

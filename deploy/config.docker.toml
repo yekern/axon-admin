@@ -277,7 +277,7 @@ sample_ratio = "${TRACING_SAMPLE_RATIO:-0.1}"
 
 [demo]
 # 演示环境开关：开启后登录页展示示例账号密码，seed 会创建示例数据。
-enabled = "${DEMO_ENABLED:-false}"
+enabled = "${DEMO_ENABLED:-true}"
 username = "${DEMO_USERNAME:-demo}"
 password = "${DEMO_PASSWORD:-Demo@123456}"
 
